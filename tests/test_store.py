@@ -94,4 +94,26 @@ def test_from_settings_local_mode(tmp_path):
     store.ensure_collection(DIM)
     store.upsert(make_points(3))
     assert store.count() == 3
-    store.client.close()
+    store.close()
+
+
+def test_iter_points_and_copy(store):
+    from svs.store import copy_points
+
+    pts = make_points(30)
+    store.upsert(pts)
+    pages = list(store.iter_points(batch=7))
+    assert sum(len(p) for p in pages) == 30 and len(pages) == 5
+
+    target = QdrantStore(QdrantClient(":memory:"), "copy")
+    assert copy_points(store, target, batch=8) == 30
+    assert copy_points(store, target, batch=8) == 30  # re-run overwrites, no duplicates
+    assert target.count() == 30
+    hit = target.search(pts[3].vector, k=1)[0]
+    assert hit.id == pts[3].id and hit.payload == pts[3].payload
+
+
+def test_api_key_is_secret():
+    s = Settings(qdrant_api_key="super-secret", _env_file=None)
+    assert "super-secret" not in repr(s) and "super-secret" not in str(s.model_dump())
+    assert s.qdrant_api_key.get_secret_value() == "super-secret"

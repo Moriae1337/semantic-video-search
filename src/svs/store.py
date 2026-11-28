@@ -5,7 +5,7 @@ so the backend can be swapped (FAISS, MongoDB Atlas Vector Search) by adding ano
 from __future__ import annotations
 
 import warnings
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
@@ -55,7 +55,12 @@ class QdrantStore:
         if settings.qdrant_path is not None:
             client = QdrantClient(path=str(settings.qdrant_path))
         else:
-            client = QdrantClient(url=settings.qdrant_url)
+            key = settings.qdrant_api_key
+            client = QdrantClient(
+                url=settings.qdrant_url,
+                api_key=key.get_secret_value() if key else None,
+                timeout=60,
+            )
         return cls(client, settings.collection_name)
 
     def ensure_collection(self, dim: int) -> None:
@@ -95,9 +100,17 @@ class QdrantStore:
             )
 
     def search(
-        self, vector: np.ndarray, k: int = 10, video_id: str | Sequence[str] | None = None
+        self,
+        vector: np.ndarray,
+        k: int = 10,
+        video_id: str | Sequence[str] | None = None,
+        exact: bool = False,
     ) -> list[Hit]:
-        """Top-k nearest points by cosine similarity, optionally inside one or several videos."""
+        """Top-k nearest points by cosine similarity, optionally inside one or several videos.
+
+        `exact=True` skips the HNSW graph and compares with every point (slow, but the true
+        answer): used to measure how much the approximate search loses.
+        """
         query_filter = None
         if video_id is not None:
             if isinstance(video_id, str):
@@ -110,6 +123,7 @@ class QdrantStore:
             query=np.asarray(vector, dtype=np.float32).tolist(),
             limit=k,
             query_filter=query_filter,
+            search_params=models.SearchParams(exact=True) if exact else None,
             with_payload=True,
         )
         return [Hit(str(p.id), float(p.score), p.payload or {}) for p in res.points]
@@ -117,19 +131,40 @@ class QdrantStore:
     def count(self) -> int:
         return self.client.count(self.collection, exact=True).count
 
-    def all_points(self, batch: int = 2048) -> tuple[list[dict], np.ndarray]:
-        """Every point's payload and vector (for exact evaluation and benchmarks)."""
-        payloads, vectors, offset = [], [], None
+    def iter_points(self, batch: int = 1024) -> Iterator[list[IndexPoint]]:
+        """All points in pages of `batch`, with ids, vectors and payloads (scroll API)."""
+        offset = None
         while True:
             points, offset = self.client.scroll(
                 self.collection, limit=batch, offset=offset, with_payload=True, with_vectors=True
             )
-            payloads += [p.payload or {} for p in points]
-            vectors += [p.vector for p in points]
+            yield [
+                IndexPoint(str(p.id), np.asarray(p.vector, dtype=np.float32), p.payload or {})
+                for p in points
+            ]
             if offset is None:
                 break
+
+    def all_points(self, batch: int = 2048) -> tuple[list[dict], np.ndarray]:
+        """Every point's payload and vector (for exact evaluation and benchmarks)."""
+        pages = list(self.iter_points(batch))
+        payloads = [p.payload for page in pages for p in page]
+        vectors = [p.vector for page in pages for p in page]
         return payloads, np.asarray(vectors, dtype=np.float32).reshape(len(vectors), -1)
+
+    def dim(self) -> int:
+        return self.client.get_collection(self.collection).config.params.vectors.size
 
     def close(self) -> None:
         """Release the client. Local mode holds a file lock until this is called."""
         self.client.close()
+
+
+def copy_points(source: QdrantStore, target: QdrantStore, batch: int = 1024) -> int:
+    """Copy every point (same ids, vectors, payloads) from one store to another. Idempotent."""
+    target.ensure_collection(source.dim())
+    copied = 0
+    for page in source.iter_points(batch):
+        target.upsert(page)
+        copied += len(page)
+    return copied

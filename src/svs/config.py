@@ -6,7 +6,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from svs.schemas import VectorMode
@@ -37,6 +37,9 @@ class Settings(BaseSettings):
 
     # storage and API (zone C)
     qdrant_url: str | None = "http://localhost:6333"
+    qdrant_api_key: SecretStr | None = Field(
+        default=None, description="Qdrant Cloud API key; keep it in .env, never in git"
+    )
     qdrant_path: Path | None = Field(
         default=None, description="If set, use embedded local Qdrant instead of qdrant_url"
     )

@@ -67,6 +67,9 @@ Quality on MSR-VTT test captions: `python -m svs.evaluate --gallery test` (see
 [`docs/evaluation.md`](docs/evaluation.md)).
 
 Without a Qdrant server, set `SVS_QDRANT_PATH=data/qdrant` (embedded local mode).
+For Qdrant Cloud, set `SVS_QDRANT_URL` and `SVS_QDRANT_API_KEY` in `.env` (and no `SVS_QDRANT_PATH`);
+`python scripts/copy_index.py` copies a local index there without re-embedding, and
+`python scripts/bench_search.py` compares HNSW with exact search.
 On a GPU set `SVS_DEVICE=cuda`.
 
 ## Configuration
