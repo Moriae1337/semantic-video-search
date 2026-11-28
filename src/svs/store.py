@@ -32,7 +32,9 @@ class VectorStore(Protocol):
 
     def upsert(self, points: Sequence[IndexPoint]) -> None: ...
 
-    def search(self, vector: np.ndarray, k: int = 10, video_id: str | None = None) -> list[Hit]: ...
+    def search(
+        self, vector: np.ndarray, k: int = 10, video_id: str | Sequence[str] | None = None
+    ) -> list[Hit]: ...
 
     def count(self) -> int: ...
 
@@ -92,11 +94,16 @@ class QdrantStore:
                 wait=True,
             )
 
-    def search(self, vector: np.ndarray, k: int = 10, video_id: str | None = None) -> list[Hit]:
-        """Top-k nearest points by cosine similarity, optionally inside one video."""
+    def search(
+        self, vector: np.ndarray, k: int = 10, video_id: str | Sequence[str] | None = None
+    ) -> list[Hit]:
+        """Top-k nearest points by cosine similarity, optionally inside one or several videos."""
         query_filter = None
         if video_id is not None:
-            match = models.MatchValue(value=video_id)
+            if isinstance(video_id, str):
+                match = models.MatchValue(value=video_id)
+            else:
+                match = models.MatchAny(any=list(video_id))
             query_filter = models.Filter(must=[models.FieldCondition(key="video_id", match=match)])
         res = self.client.query_points(
             self.collection,
@@ -109,6 +116,19 @@ class QdrantStore:
 
     def count(self) -> int:
         return self.client.count(self.collection, exact=True).count
+
+    def all_points(self, batch: int = 2048) -> tuple[list[dict], np.ndarray]:
+        """Every point's payload and vector (for exact evaluation and benchmarks)."""
+        payloads, vectors, offset = [], [], None
+        while True:
+            points, offset = self.client.scroll(
+                self.collection, limit=batch, offset=offset, with_payload=True, with_vectors=True
+            )
+            payloads += [p.payload or {} for p in points]
+            vectors += [p.vector for p in points]
+            if offset is None:
+                break
+        return payloads, np.asarray(vectors, dtype=np.float32).reshape(len(vectors), -1)
 
     def close(self) -> None:
         """Release the client. Local mode holds a file lock until this is called."""

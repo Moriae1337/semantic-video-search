@@ -10,6 +10,8 @@ import json
 import time
 from dataclasses import dataclass
 
+import numpy as np
+
 from svs.config import Settings, get_settings
 from svs.embeddings import Embedder, get_embedder
 from svs.schemas import VectorMode
@@ -41,7 +43,12 @@ class Searcher:
         self.store = store or QdrantStore.from_settings(self.settings)
 
     def search(self, query: str, k: int = 10, video_id: str | None = None) -> list[SegmentHit]:
-        vector = self.embedder.embed_text([query])[0]
+        return self.search_vector(self.embedder.embed_text([query])[0], k, video_id)
+
+    def search_vector(
+        self, vector: np.ndarray, k: int = 10, video_id: str | None = None
+    ) -> list[SegmentHit]:
+        """Search with an already embedded query (lets evaluation embed queries in batches)."""
         if self.settings.vector_mode == VectorMode.segment:
             return [_to_segment_hit(h) for h in self.store.search(vector, k, video_id)]
 
