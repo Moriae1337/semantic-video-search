@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     model_pretrained: str = "laion2b_s34b_b79k"
     device: str = Field(default="auto", description="auto | cpu | cuda | cuda:0 ...")
     embed_batch_size: int = Field(default=64, ge=1)
+    embed_loader_threads: int = Field(default=8, ge=1, description="Image decode threads")
     vector_mode: VectorMode = VectorMode.segment
 
     # storage and API (zone C)

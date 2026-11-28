@@ -8,6 +8,7 @@ All returned vectors are float32 and L2-normalized, so dot product == cosine sim
 from __future__ import annotations
 
 from collections.abc import Iterator, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
@@ -80,11 +81,13 @@ class ClipEmbedder:
         pretrained: str = "laion2b_s34b_b79k",
         device: str = "auto",
         batch_size: int = 64,
+        loader_threads: int = 8,
     ) -> None:
         import open_clip
         import torch
 
         self._torch = torch
+        self._loader = ThreadPoolExecutor(loader_threads, thread_name_prefix="svs-load")
         self.model_name = model_name
         self.pretrained = pretrained
         self.device = resolve_device(device)
@@ -112,13 +115,27 @@ class ClipEmbedder:
             enabled=self.device.startswith("cuda"),
         )
 
+    def _load_one(self, im: ImageInput):
+        return self.preprocess(_load_image(im))
+
     def embed_images(self, images: Sequence[ImageInput]) -> np.ndarray:
+        """Decoding + preprocessing runs in a thread pool, one batch ahead of the model.
+
+        JPEG decoding and resizing release the GIL, so threads really run in parallel, and while
+        the GPU encodes batch i the CPU is already preparing batch i+1.
+        """
         if len(images) == 0:
             return np.zeros((0, self.dim), dtype=np.float32)
         torch = self._torch
+        batches = list(_batches(images, self.batch_size))
+        submit = self._loader.submit
+        pending = [submit(self._load_one, im) for im in batches[0]]
         out = []
-        for batch in _batches(images, self.batch_size):
-            pixels = torch.stack([self.preprocess(_load_image(im)) for im in batch]).to(self.device)
+        for i in range(len(batches)):
+            current = pending
+            if i + 1 < len(batches):  # prefetch the next batch before waiting on this one
+                pending = [submit(self._load_one, im) for im in batches[i + 1]]
+            pixels = torch.stack([f.result() for f in current]).to(self.device)
             with torch.no_grad(), self._autocast():
                 out.append(self.model.encode_image(pixels).float().cpu().numpy())
         return l2_normalize(np.concatenate(out))
@@ -146,6 +163,7 @@ def get_embedder(settings: Settings | None = None) -> ClipEmbedder:
         pretrained=settings.model_pretrained,
         device=settings.device,
         batch_size=settings.embed_batch_size,
+        loader_threads=settings.embed_loader_threads,
     )
 
 

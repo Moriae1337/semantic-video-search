@@ -78,3 +78,12 @@ Short log: what was decided and why. Newest at the bottom.
 - **`data/sample/` = 20 random test clips (seed 0).** For CPU development and CI-sized runs.
 - **Open:** clips are 10-30 s, so "find a moment inside a long video" needs a few long videos
   for the demo (e.g. Pexels, needs a free API key). Total is ~41 h, a bit under the 50 h target.
+
+## Zone B / B3 (first indexing pipeline)
+
+- **Index from manifests, not from videos.** `python -m svs.index` reads what zone A finished
+  (`frames/*/manifest.json`), so ingestion (CPU, parallel) and embedding (GPU) run separately and
+  each can be re-run alone. A queue-based CPU→GPU pipeline is a later optimisation.
+- **Chunks of 512 segments** → embed → upsert. Why: flat memory on 10k videos, full GPU batches.
+- **`Searcher` loads the model and store once** and is reused by the CLI, the API (C3) and B4.
+  Frame mode over-fetches `k × frames_per_segment` hits and keeps each segment's best frame.

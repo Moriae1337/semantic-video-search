@@ -61,3 +61,13 @@ def test_search_over_fixture_segments(emb, segments, videos, fixtures_dir):
         q = emb.embed_text([f"a {color} screen"])[0]
         best = pts[int(np.argmax(matrix @ q))]
         assert by_title[best.payload["video_id"]] == f"{color} demo"
+
+
+def test_parallel_loading_keeps_order(emb, fixtures_dir):
+    """Threads load images out of order; row i of the result must still be image i."""
+    paths = [fixtures_dir / f"images/{c}_{i}.png" for c in COLORS for i in range(2)][::-1]
+    emb.batch_size = 3  # 3 batches, so prefetch runs while a batch is encoded
+    together = emb.embed_images(paths)
+    one_by_one = np.concatenate([emb.embed_images([p]) for p in paths])
+    emb.batch_size = 4
+    assert np.allclose(together, one_by_one, atol=1e-5)
