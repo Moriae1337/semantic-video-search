@@ -52,3 +52,17 @@ Short log: what was decided and why. Newest at the bottom.
 - **Resume by manifest:** a video with a manifest is skipped. Failed files have no manifest, so
   they are retried on the next run. Report in `data/ingest_report.json`.
 - **Duplicate file names are rejected** (both files fail), since `video_id` is derived from the name.
+
+## Zone A / A1 (dataset)
+
+- **MSR-VTT, full: 10,000 clips, ~41 h, ~6.5 GB, 20 captions per clip.** Why: captions are ground
+  truth for B4 (query = caption, correct answer = its clip); size fits a laptop; standard
+  benchmark, so our Recall@K can be compared with papers.
+- **Source: Hugging Face mirror `AlexZigma/msr-vtt`, pinned revision.** The original Microsoft
+  links are gone. Pinning makes downloads identical on every machine. We don't re-upload the
+  videos anywhere (research dataset, not ours to redistribute): everyone runs the script.
+- **Streamed extraction:** each clip is read out of the remote zip with HTTP range requests, no
+  zip kept on disk (peak disk = final size); re-runs skip finished clips.
+- **`data/sample/` = 20 random test clips (seed 0).** For CPU development and CI-sized runs.
+- **Open:** clips are 10-30 s, so "find a moment inside a long video" needs a few long videos
+  for the demo (e.g. Pexels, needs a free API key). Total is ~41 h, a bit under the 50 h target.
