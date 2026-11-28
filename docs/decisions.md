@@ -95,3 +95,11 @@ Short log: what was decided and why. Newest at the bottom.
 - **Two galleries:** `test` (2,990 clips, exact numpy search, comparable to the "Full" split in
   papers) and `all` (10,000 clips through the real `Searcher` path, what users get).
 - **Metrics: R@1/5/10, MedR, MRR.** Standard for text-to-video retrieval.
+
+## Zone C (Qdrant Cloud)
+
+- **Vectors go to the cloud by copy, not re-embedding** (`scripts/copy_index.py`): GPU work
+  happens once locally, the cloud only serves search.
+- **API key as `SecretStr`** (`SVS_QDRANT_API_KEY`, only in `.env` / env vars). It isn't shown in
+  logs or reprs.
+- **`exact=True` search option** for measuring what HNSW loses; used in benchmarks, never in the API.

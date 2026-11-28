@@ -56,3 +56,34 @@ Speed (RTX 5070 Laptop):
 - larger models (ViT-L-14, SigLIP);
 - all 20 captions per clip as queries;
 - segment length.
+
+## Search speed on Qdrant Cloud (first C4 numbers)
+
+Setup: free cluster (AWS eu-central-1), 29,234 points × 512-d, same 2,990 test-caption queries,
+`python scripts/bench_search.py`. Latency is measured from a laptop, so it includes the network
+round trip.
+
+| Search | p50 | p95 | R@1 | R@5 | R@10 | MedR |
+|---|---|---|---|---|---|---|
+| HNSW (default) | 36.4 ms | 40.3 ms | 15.3 | 29.8 | 37.0 | 31 |
+| Exact (`exact=True`) | 41.0 ms | 44.9 ms | 16.0 | 31.3 | 38.8 | 26 |
+| Local mode, exact (for comparison) | 141 ms | — | 16.0 | 31.3 | 38.8 | 26 |
+
+HNSW returns 92.5% of the exact top-10 points. On video-level quality it loses 0.7 R@1.
+
+`hnsw_ef` trade-off (500 queries, recall@10 against exact):
+
+| hnsw_ef | 10 | 32 | 64 | 128 | 256 |
+|---|---|---|---|---|---|
+| recall@10 | 58.2% | 79.0% | 88.1% | 93.7% | 97.2% |
+| p50 | 34.1 ms | 34.6 ms | 34.8 ms | 34.6 ms | 35.8 ms |
+
+What this means:
+- **At 29k points the network dominates.** Exact search on the server is ~5 ms slower than
+  HNSW, and the remaining ~34 ms is the round trip. HNSW only starts to matter at millions of
+  points: C4 needs synthetic vectors to show that.
+- **The server beats local mode 3.5×** even with the network in between (Rust vs Python brute
+  force).
+- **`hnsw_ef` is the speed/accuracy knob.** Higher means more candidates checked, closer to
+  exact, and slower. At this size it costs almost nothing, so a high value (128–256) is the
+  right default for our data.
