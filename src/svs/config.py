@@ -6,7 +6,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from svs.schemas import VectorMode
@@ -44,6 +44,12 @@ class Settings(BaseSettings):
         default=None, description="If set, use embedded local Qdrant instead of qdrant_url"
     )
     api_base_url: str = "http://localhost:8000"
+
+    @field_validator("qdrant_path", "qdrant_url", mode="before")
+    @classmethod
+    def _empty_is_unset(cls, v):
+        """`SVS_QDRANT_PATH=` (empty) means "not set", e.g. to override .env and use the cloud."""
+        return None if isinstance(v, str) and not v.strip() else v
 
     @property
     def frames_dir(self) -> Path:

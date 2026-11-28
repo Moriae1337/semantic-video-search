@@ -27,3 +27,8 @@ def test_env_file(tmp_path):
     s = Settings(_env_file=env)
     assert s.frames_per_segment == 8
     assert s.frames_dir.as_posix() == "/mnt/big/frames"
+
+
+def test_empty_qdrant_path_means_unset(monkeypatch):
+    monkeypatch.setenv("SVS_QDRANT_PATH", "")
+    assert Settings(_env_file=None).qdrant_path is None

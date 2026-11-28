@@ -18,7 +18,7 @@ Python 3.10+. Commands below use [uv](https://docs.astral.sh/uv/); plain `pip` w
 
 ```bash
 uv venv -p 3.12
-uv pip install -e ".[ml,ingest,store,dev]"
+uv pip install -e ".[ml,ingest,store,api,dev]"
 ```
 
 ### GPU (NVIDIA, incl. RTX 50-series)
@@ -29,7 +29,7 @@ PyTorch index first, then the project:
 ```bash
 uv venv -p 3.12
 uv pip install torch --index-url https://download.pytorch.org/whl/cu128
-uv pip install -e ".[ml,ingest,store,dev]"
+uv pip install -e ".[ml,ingest,store,api,dev]"
 ```
 
 Your NVIDIA driver must support CUDA 12.8 (`nvidia-smi` shows "CUDA Version: 12.8" or higher).
@@ -71,6 +71,20 @@ For Qdrant Cloud, set `SVS_QDRANT_URL` and `SVS_QDRANT_API_KEY` in `.env` (and n
 `python scripts/copy_index.py` copies a local index there without re-embedding, and
 `python scripts/bench_search.py` compares HNSW with exact search.
 On a GPU set `SVS_DEVICE=cuda`.
+
+## API and web UI
+
+```bash
+uvicorn svs.api:app --port 8000     # loads CLIP once, connects to Qdrant
+```
+
+- http://localhost:8000/ui — search page (Gradio): type a query, get playable 5-second clips;
+- `POST /search` `{"query": "a dog in the snow", "k": 10}` — JSON results with `thumbnail_url`
+  and `clip_url` (`/media/raw/...mp4#t=start,end`, the browser seeks to the moment);
+- `GET /health` — model, collection, number of points; http://localhost:8000/docs — OpenAPI.
+
+Only `data/frames` and `data/raw` are served under `/media`. If `.env` points to a local index
+but you want the cloud one, run with `SVS_QDRANT_PATH=` (empty means unset).
 
 ## Configuration
 
