@@ -38,3 +38,10 @@ Short log: what was decided and why. Newest at the bottom.
   (e.g. seek only across long gaps, or decode keyframes only).
 - **Unreliable metadata is tolerated:** requests past the real end get the last frame; a decode
   error midway keeps what was decoded. Only a file with no frames at all is an `IngestError`.
+- **Output layout** under `SVS_DATA_DIR`: `frames/<video_id>/<index:05d>/f{i}.jpg` + `thumb.jpg`,
+  and `frames/<video_id>/manifest.json` with the `Video` and its `Segment`s. Why: one folder per
+  video is easy to delete or copy; the manifest lets B3 read segments without re-probing.
+- **Manifest is written last, atomically** (temp file + rename). Why: a manifest on disk means the
+  video is fully done, so A3 can skip it on re-run; a crash midway leaves no manifest.
+- **Thumbnail = frame at the segment midpoint**, short side `SVS_THUMBNAIL_SIZE` (180 px); frames
+  `SVS_FRAME_SIZE` (336 px). Clips are cut on request (`clip_path = null`).
