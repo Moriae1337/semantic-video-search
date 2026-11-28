@@ -43,6 +43,17 @@ python scripts/check_env.py --device cuda
 Prints versions and device, embeds one image and two texts, and ends with `OK`.
 The first run downloads the model (~600 MB) into the Hugging Face cache.
 
+## Ingest videos (zone A)
+
+```bash
+python -m svs.ingest data/sample --workers 4   # folder -> data/frames/<video_id>/...
+```
+
+Cuts every video into segments, saves frames and thumbnails, and writes
+`data/frames/<video_id>/manifest.json` per video. Re-running skips finished videos (`--force` to
+redo them). Broken files are logged and listed in `data/ingest_report.json`; the exit code is 1
+if any file failed.
+
 ## Configuration
 
 All parameters live in [`src/svs/config.py`](src/svs/config.py) and are set via env vars
