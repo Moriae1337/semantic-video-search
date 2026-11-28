@@ -64,3 +64,12 @@ Short log: what was decided and why. Newest at the bottom.
 - **`video_id` keyword payload index** on the server, for fast per-video filters.
 - **Upsert in batches of 256, `wait=True`.** Why: bounded request size; after `upsert` returns,
   the points are searchable (no surprises in tests and the eval script).
+
+## Zone B / B3 (first indexing pipeline)
+
+- **Index from manifests, not from videos.** `python -m svs.index` reads what zone A finished
+  (`frames/*/manifest.json`), so ingestion (CPU, parallel) and embedding (GPU) run separately and
+  each can be re-run alone. A queue-based CPU→GPU pipeline is a later optimisation.
+- **Chunks of 512 segments** → embed → upsert. Why: flat memory on 10k videos, full GPU batches.
+- **`Searcher` loads the model and store once** and is reused by the CLI, the API (C3) and B4.
+  Frame mode over-fetches `k × frames_per_segment` hits and keeps each segment's best frame.

@@ -54,6 +54,16 @@ Cuts every video into segments, saves frames and thumbnails, and writes
 redo them). Broken files are logged and listed in `data/ingest_report.json`; the exit code is 1
 if any file failed.
 
+## Index and search
+
+```bash
+python -m svs.index                                   # processed videos -> CLIP -> Qdrant
+python -m svs.search "a doctor operating on a patient" -k 5
+```
+
+Without a Qdrant server, set `SVS_QDRANT_PATH=data/qdrant` (embedded local mode).
+On a GPU set `SVS_DEVICE=cuda`.
+
 ## Configuration
 
 All parameters live in [`src/svs/config.py`](src/svs/config.py) and are set via env vars

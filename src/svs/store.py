@@ -36,6 +36,8 @@ class VectorStore(Protocol):
 
     def count(self) -> int: ...
 
+    def close(self) -> None: ...
+
 
 class QdrantStore:
     """One Qdrant collection (= one model + vector mode, see `Settings.collection_name`)."""
@@ -107,3 +109,7 @@ class QdrantStore:
 
     def count(self) -> int:
         return self.client.count(self.collection, exact=True).count
+
+    def close(self) -> None:
+        """Release the client. Local mode holds a file lock until this is called."""
+        self.client.close()
