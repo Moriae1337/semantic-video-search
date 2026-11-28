@@ -7,6 +7,7 @@ vectors go to Qdrant, and search returns segments with timestamps.
 - Backlog and team agreements: [`docs/backlog.md`](docs/backlog.md)
 - Data contract between zones: [`docs/interfaces.md`](docs/interfaces.md)
 - Decisions log: [`docs/decisions.md`](docs/decisions.md)
+- Free cloud deployment plan: [`docs/deployment.md`](docs/deployment.md)
 
 ## Install
 
@@ -16,7 +17,7 @@ Python 3.10+. Commands below use [uv](https://docs.astral.sh/uv/); plain `pip` w
 
 ```bash
 uv venv -p 3.12
-uv pip install -e ".[ml,ingest,dev]"
+uv pip install -e ".[ml,ingest,store,dev]"
 ```
 
 ### GPU (NVIDIA, incl. RTX 50-series)
@@ -27,7 +28,7 @@ PyTorch index first, then the project:
 ```bash
 uv venv -p 3.12
 uv pip install torch --index-url https://download.pytorch.org/whl/cu128
-uv pip install -e ".[ml,ingest,dev]"
+uv pip install -e ".[ml,ingest,store,dev]"
 ```
 
 Your NVIDIA driver must support CUDA 12.8 (`nvidia-smi` shows "CUDA Version: 12.8" or higher).
