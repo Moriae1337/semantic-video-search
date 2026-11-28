@@ -52,3 +52,15 @@ Short log: what was decided and why. Newest at the bottom.
 - **Resume by manifest:** a video with a manifest is skipped. Failed files have no manifest, so
   they are retried on the next run. Report in `data/ingest_report.json`.
 - **Duplicate file names are rejected** (both files fail), since `video_id` is derived from the name.
+
+## Zone C (storage)
+
+- **`VectorStore` protocol + `QdrantStore`** in `svs/store.py`. Why: the rest of the code never
+  imports Qdrant, so FAISS or MongoDB Atlas Vector Search can be added as another class and
+  compared in C4.
+- **No-Docker option = Qdrant local mode** (`SVS_QDRANT_PATH=...`), same client API as the server.
+  Tests use `:memory:`. Local mode does exact search and has no payload indexes, so it's for
+  development and tests; benchmarks (C4) run on the server.
+- **`video_id` keyword payload index** on the server, for fast per-video filters.
+- **Upsert in batches of 256, `wait=True`.** Why: bounded request size; after `upsert` returns,
+  the points are searchable (no surprises in tests and the eval script).
