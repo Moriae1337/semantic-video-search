@@ -8,6 +8,7 @@ vectors go to Qdrant, and search returns segments with timestamps.
 - Data contract between zones: [`docs/interfaces.md`](docs/interfaces.md)
 - Decisions log: [`docs/decisions.md`](docs/decisions.md)
 - Free cloud deployment plan: [`docs/deployment.md`](docs/deployment.md)
+- Search quality (Recall@K): [`docs/evaluation.md`](docs/evaluation.md)
 
 ## Install
 
@@ -61,6 +62,9 @@ if any file failed.
 python -m svs.index                                   # processed videos -> CLIP -> Qdrant
 python -m svs.search "a doctor operating on a patient" -k 5
 ```
+
+Quality on MSR-VTT test captions: `python -m svs.evaluate --gallery test` (see
+[`docs/evaluation.md`](docs/evaluation.md)).
 
 Without a Qdrant server, set `SVS_QDRANT_PATH=data/qdrant` (embedded local mode).
 On a GPU set `SVS_DEVICE=cuda`.

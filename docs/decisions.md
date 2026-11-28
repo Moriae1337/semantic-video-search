@@ -87,3 +87,11 @@ Short log: what was decided and why. Newest at the bottom.
 - **Chunks of 512 segments** → embed → upsert. Why: flat memory on 10k videos, full GPU batches.
 - **`Searcher` loads the model and store once** and is reused by the CLI, the API (C3) and B4.
   Frame mode over-fetches `k × frames_per_segment` hits and keeps each segment's best frame.
+
+## Zone B / B4 (evaluation)
+
+- **Ground truth = MSR-VTT test captions**, query = caption, answer = its clip, clip score = best
+  segment. Why: no manual labelling needed, and numbers are comparable with papers.
+- **Two galleries:** `test` (2,990 clips, exact numpy search, comparable to the "Full" split in
+  papers) and `all` (10,000 clips through the real `Searcher` path, what users get).
+- **Metrics: R@1/5/10, MedR, MRR.** Standard for text-to-video retrieval.
