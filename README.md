@@ -16,7 +16,7 @@ Python 3.10+. Commands below use [uv](https://docs.astral.sh/uv/); plain `pip` w
 
 ```bash
 uv venv -p 3.12
-uv pip install -e ".[ml,dev]"
+uv pip install -e ".[ml,ingest,dev]"
 ```
 
 ### GPU (NVIDIA, incl. RTX 50-series)
@@ -27,7 +27,7 @@ PyTorch index first, then the project:
 ```bash
 uv venv -p 3.12
 uv pip install torch --index-url https://download.pytorch.org/whl/cu128
-uv pip install -e ".[ml,dev]"
+uv pip install -e ".[ml,ingest,dev]"
 ```
 
 Your NVIDIA driver must support CUDA 12.8 (`nvidia-smi` shows "CUDA Version: 12.8" or higher).
@@ -42,6 +42,17 @@ python scripts/check_env.py --device cuda
 
 Prints versions and device, embeds one image and two texts, and ends with `OK`.
 The first run downloads the model (~600 MB) into the Hugging Face cache.
+
+## Ingest videos (zone A)
+
+```bash
+python -m svs.ingest data/sample --workers 4   # folder -> data/frames/<video_id>/...
+```
+
+Cuts every video into segments, saves frames and thumbnails, and writes
+`data/frames/<video_id>/manifest.json` per video. Re-running skips finished videos (`--force` to
+redo them). Broken files are logged and listed in `data/ingest_report.json`; the exit code is 1
+if any file failed.
 
 ## Configuration
 

@@ -18,3 +18,37 @@ Short log: what was decided and why. Newest at the bottom.
   strings. Default `ViT-B-32/laion2b_s34b_b79k`: small (512-d), fast on CPU, good quality.
 - **fp16 on GPU only** (autocast), fp32 on CPU. Why: speed on GPU, CPU fp16 is slow/unsupported.
 - **Config via pydantic-settings**, prefix `SVS_`, optional `.env`. Why: typed, validated, one place.
+
+## Zone A (ingestion)
+
+- **Fixed-length segments** (`SVS_SEGMENT_SECONDS`, default 5 s) as the first segmentation method.
+  Why: simple, deterministic, easy to test; scene detection can be added later behind config.
+- **Short tail is merged** into the previous segment if it is shorter than half a segment; a video
+  shorter than one segment gives one segment `[0, duration]`. Why: no tiny segments with
+  near-duplicate frames.
+- **Frames at sub-interval centres** (4 frames in 0–5 s → 0.625, 1.875, 3.125, 4.375 s). Why: a
+  frame never lands on a segment boundary, where cuts and black transition frames are likely.
+- **Planning is separate from decoding** (`svs.ingest.segment.plan_segments` is pure math).
+  Why: cheap and deterministic, so the expensive decoding can be split across workers (A3).
+- **Decoding with PyAV.** Why: its wheels bundle FFmpeg (no system install, same on Windows and
+  Linux), gives exact frame timestamps, and reads metadata without decoding.
+- **One sequential decode pass per video** for all frames and thumbnails, instead of a seek per
+  frame. Why: with 4 frames per 5 s, seeks land on keyframes and decode forward anyway; one pass
+  is simpler and timestamps are exact. Revisit in A4 if decoding turns out to be the bottleneck
+  (e.g. seek only across long gaps, or decode keyframes only).
+- **Unreliable metadata is tolerated:** requests past the real end get the last frame; a decode
+  error midway keeps what was decoded. Only a file with no frames at all is an `IngestError`.
+- **Output layout** under `SVS_DATA_DIR`: `frames/<video_id>/<index:05d>/f{i}.jpg` + `thumb.jpg`,
+  and `frames/<video_id>/manifest.json` with the `Video` and its `Segment`s. Why: one folder per
+  video is easy to delete or copy; the manifest lets B3 read segments without re-probing.
+- **Manifest is written last, atomically** (temp file + rename). Why: a manifest on disk means the
+  video is fully done, so A3 can skip it on re-run; a crash midway leaves no manifest.
+- **Thumbnail = frame at the segment midpoint**, short side `SVS_THUMBNAIL_SIZE` (180 px); frames
+  `SVS_FRAME_SIZE` (336 px). Clips are cut on request (`clip_path = null`).
+- **Parallelism: `ProcessPoolExecutor`** from the standard library, one video per task, N from
+  `SVS_NUM_WORKERS`. Why: decoding and JPEG encoding are CPU-bound, so processes (not threads)
+  use all cores; no extra dependency and no cluster to run. Ray/Dask stay an option if we need
+  several machines. `--workers 1` runs in-process: easy to debug, and the A4 baseline.
+- **Resume by manifest:** a video with a manifest is skipped. Failed files have no manifest, so
+  they are retried on the next run. Report in `data/ingest_report.json`.
+- **Duplicate file names are rejected** (both files fail), since `video_id` is derived from the name.

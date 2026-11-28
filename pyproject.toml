@@ -17,6 +17,10 @@ ml = [
     "torch>=2.7",
     "open_clip_torch>=2.24",
 ]
+# Video decoding (zone A). PyAV wheels bundle FFmpeg, no system install needed.
+ingest = [
+    "av>=12",
+]
 dev = [
     "pytest>=8.0",
     "ruff>=0.5",
