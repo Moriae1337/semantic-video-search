@@ -30,3 +30,11 @@ Short log: what was decided and why. Newest at the bottom.
   frame never lands on a segment boundary, where cuts and black transition frames are likely.
 - **Planning is separate from decoding** (`svs.ingest.segment.plan_segments` is pure math).
   Why: cheap and deterministic, so the expensive decoding can be split across workers (A3).
+- **Decoding with PyAV.** Why: its wheels bundle FFmpeg (no system install, same on Windows and
+  Linux), gives exact frame timestamps, and reads metadata without decoding.
+- **One sequential decode pass per video** for all frames and thumbnails, instead of a seek per
+  frame. Why: with 4 frames per 5 s, seeks land on keyframes and decode forward anyway; one pass
+  is simpler and timestamps are exact. Revisit in A4 if decoding turns out to be the bottleneck
+  (e.g. seek only across long gaps, or decode keyframes only).
+- **Unreliable metadata is tolerated:** requests past the real end get the last frame; a decode
+  error midway keeps what was decoded. Only a file with no frames at all is an `IngestError`.

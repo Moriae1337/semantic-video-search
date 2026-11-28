@@ -16,7 +16,7 @@ Python 3.10+. Commands below use [uv](https://docs.astral.sh/uv/); plain `pip` w
 
 ```bash
 uv venv -p 3.12
-uv pip install -e ".[ml,dev]"
+uv pip install -e ".[ml,ingest,dev]"
 ```
 
 ### GPU (NVIDIA, incl. RTX 50-series)
@@ -27,7 +27,7 @@ PyTorch index first, then the project:
 ```bash
 uv venv -p 3.12
 uv pip install torch --index-url https://download.pytorch.org/whl/cu128
-uv pip install -e ".[ml,dev]"
+uv pip install -e ".[ml,ingest,dev]"
 ```
 
 Your NVIDIA driver must support CUDA 12.8 (`nvidia-smi` shows "CUDA Version: 12.8" or higher).
