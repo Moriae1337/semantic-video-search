@@ -20,6 +20,7 @@ ml = [
 # Video decoding (zone A). PyAV wheels bundle FFmpeg, no system install needed.
 ingest = [
     "av>=12",
+    "huggingface_hub>=0.24",  # dataset download (scripts/download_dataset.py)
 ]
 # Vector storage (zone C).
 store = [

@@ -7,6 +7,7 @@ vectors go to Qdrant, and search returns segments with timestamps.
 - Backlog and team agreements: [`docs/backlog.md`](docs/backlog.md)
 - Data contract between zones: [`docs/interfaces.md`](docs/interfaces.md)
 - Decisions log: [`docs/decisions.md`](docs/decisions.md)
+- Free cloud deployment plan: [`docs/deployment.md`](docs/deployment.md)
 
 ## Install
 
