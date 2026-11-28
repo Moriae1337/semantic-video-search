@@ -2,38 +2,21 @@
 
 from __future__ import annotations
 
-import numpy as np
 import pytest
 
 pytest.importorskip("av")
 pytest.importorskip("qdrant_client")
 
-from PIL import Image  # noqa: E402
+from fakes import ColorEmbedder  # noqa: E402
 from qdrant_client import QdrantClient  # noqa: E402
 from video_utils import make_video  # noqa: E402
 
 from svs.config import Settings  # noqa: E402
-from svs.embeddings import l2_normalize  # noqa: E402
 from svs.index import index_videos, processed_video_ids  # noqa: E402
 from svs.ingest.process import process_video  # noqa: E402
 from svs.schemas import VectorMode, make_video_id  # noqa: E402
 from svs.search import Searcher  # noqa: E402
 from svs.store import QdrantStore  # noqa: E402
-
-WORDS = {"red": [1, 0, 0], "green": [0, 1, 0], "blue": [0, 0, 1]}
-
-
-class ColorEmbedder:
-    """Fake CLIP: image -> mean RGB, text "red"/"green"/"blue" -> that colour. Same space."""
-
-    dim, model_tag = 3, "fake/color"
-
-    def embed_images(self, images):
-        means = [np.asarray(Image.open(p), dtype=np.float32).mean(axis=(0, 1)) for p in images]
-        return l2_normalize(np.stack(means))
-
-    def embed_text(self, texts):
-        return l2_normalize(np.array([WORDS[t] for t in texts], dtype=np.float32))
 
 
 def settings_for(tmp_path, mode: VectorMode) -> Settings:

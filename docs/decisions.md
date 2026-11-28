@@ -103,3 +103,21 @@ Short log: what was decided and why. Newest at the bottom.
 - **API key as `SecretStr`** (`SVS_QDRANT_API_KEY`, only in `.env` / env vars). It isn't shown in
   logs or reprs.
 - **`exact=True` search option** for measuring what HNSW loses; used in benchmarks, never in the API.
+
+## Zone C3 / D3 (API and UI)
+
+- **One process: FastAPI with Gradio mounted at `/ui`.** The UI calls the same `SearchService` as
+  `POST /search` in-process. Why: one CLIP model in memory, one port, which is what HF Spaces
+  (one container, one port) needs.
+- **Model and Qdrant client load once at startup** (FastAPI `lifespan`), not per request.
+- **Sync `def` endpoints.** CLIP and the Qdrant client block; FastAPI runs sync endpoints in a
+  thread pool, so the event loop isn't blocked.
+- **No clip cutting: the source video plus a `#t=start,end` media fragment.** The browser seeks
+  with HTTP Range requests (Starlette serves them). Why: no FFmpeg per request and no clip
+  storage. If raw videos aren't hosted (deployment), the thumbnail still works and clips can come
+  later.
+- **Only `data/frames` and `data/raw` are served**, never the whole data dir (`.env`, Qdrant
+  files, reports).
+- **Errors:** an empty query gives 422 (validation); a backend failure (Qdrant down) gives 503,
+  not 500.
+- **Gradio telemetry off** (`GRADIO_ANALYTICS_ENABLED=False`).

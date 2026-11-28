@@ -26,6 +26,13 @@ ingest = [
 store = [
     "qdrant-client>=1.12",
 ]
+# Search API (zone C3) and web UI (zone D3).
+api = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "gradio>=5",
+    "httpx>=0.27",  # fastapi.testclient
+]
 dev = [
     "pytest>=8.0",
     "ruff>=0.5",
