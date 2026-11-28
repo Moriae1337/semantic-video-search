@@ -18,3 +18,15 @@ Short log: what was decided and why. Newest at the bottom.
   strings. Default `ViT-B-32/laion2b_s34b_b79k`: small (512-d), fast on CPU, good quality.
 - **fp16 on GPU only** (autocast), fp32 on CPU. Why: speed on GPU, CPU fp16 is slow/unsupported.
 - **Config via pydantic-settings**, prefix `SVS_`, optional `.env`. Why: typed, validated, one place.
+
+## Zone A (ingestion)
+
+- **Fixed-length segments** (`SVS_SEGMENT_SECONDS`, default 5 s) as the first segmentation method.
+  Why: simple, deterministic, easy to test; scene detection can be added later behind config.
+- **Short tail is merged** into the previous segment if it is shorter than half a segment; a video
+  shorter than one segment gives one segment `[0, duration]`. Why: no tiny segments with
+  near-duplicate frames.
+- **Frames at sub-interval centres** (4 frames in 0–5 s → 0.625, 1.875, 3.125, 4.375 s). Why: a
+  frame never lands on a segment boundary, where cuts and black transition frames are likely.
+- **Planning is separate from decoding** (`svs.ingest.segment.plan_segments` is pure math).
+  Why: cheap and deterministic, so the expensive decoding can be split across workers (A3).
