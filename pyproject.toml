@@ -33,6 +33,10 @@ api = [
     "gradio>=5",
     "httpx>=0.27",  # fastapi.testclient
 ]
+# MCP server: the search as a tool for AI agents (Claude Desktop, Claude Code, ...).
+mcp = [
+    "mcp>=2.0",
+]
 dev = [
     "pytest>=8.0",
     "ruff>=0.5",

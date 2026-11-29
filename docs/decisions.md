@@ -121,3 +121,16 @@ Short log: what was decided and why. Newest at the bottom.
 - **Errors:** an empty query gives 422 (validation); a backend failure (Qdrant down) gives 503,
   not 500.
 - **Gradio telemetry off** (`GRADIO_ANALYTICS_ENABLED=False`).
+
+## Zone D (MCP server for agents)
+
+- **The search as MCP tools** (`svs.mcp_server`, stdio): an agent rewrites the user's request in
+  English, calls `search_videos`, checks thumbnails and can retry. Same `SearchService` as the
+  API and UI, so no separate search logic.
+- **Text plus thumbnails in every answer.** Thumbnails are ~1 KB each; with at most 12 hits the
+  agent's context stays small. `with_images=false` gives text only.
+- **The model loads in a background thread at startup.** The MCP handshake stays ~1.5 s, and by
+  the first question CLIP is ready (the first call took 36 s without warm-up, 0.7 s with it).
+- **Tool descriptions and server instructions are part of the interface:** they tell the agent
+  that CLIP wants English, visual descriptions, and what a good score looks like.
+- **stdout is the protocol.** Logs go to stderr only; `httpx` request logs are muted.
