@@ -152,12 +152,16 @@ class ClipEmbedder:
         return l2_normalize(np.concatenate(out))
 
 
-def get_embedder(settings: Settings | None = None) -> ClipEmbedder:
+def get_embedder(settings: Settings | None = None) -> Embedder:
     """Build the embedder described by config. Load it once and reuse it."""
     if settings is None:
         from svs.config import get_settings
 
         settings = get_settings()
+    if settings.embed_backend == "onnx":
+        from svs.onnx_text import onnx_embedder
+
+        return onnx_embedder(settings)
     return ClipEmbedder(
         model_name=settings.model_name,
         pretrained=settings.model_pretrained,

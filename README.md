@@ -18,7 +18,7 @@ Python 3.10+. Commands below use [uv](https://docs.astral.sh/uv/); plain `pip` w
 
 ```bash
 uv venv -p 3.12
-uv pip install -e ".[ml,ingest,store,api,mcp,dev]"
+uv pip install -e ".[ml,ingest,store,api,ui,mcp,onnx,dev]"
 ```
 
 ### GPU (NVIDIA, incl. RTX 50-series)
@@ -29,7 +29,7 @@ PyTorch index first, then the project:
 ```bash
 uv venv -p 3.12
 uv pip install torch --index-url https://download.pytorch.org/whl/cu128
-uv pip install -e ".[ml,ingest,store,api,mcp,dev]"
+uv pip install -e ".[ml,ingest,store,api,ui,mcp,onnx,dev]"
 ```
 
 Your NVIDIA driver must support CUDA 12.8 (`nvidia-smi` shows "CUDA Version: 12.8" or higher).
@@ -119,6 +119,12 @@ Claude Desktop (`claude_desktop_config.json`):
 `SVS_QDRANT_PATH=""` makes it use the Qdrant server/cloud from `.env` instead of the local folder
 (a local Qdrant folder can be open in one process only). Play links work while the API
 (`uvicorn svs.api:app`) is running.
+
+## Deploy (free)
+
+The demo runs on Render's free tier (Docker, 512 MB, no torch: CLIP text encoder on ONNX) with
+Qdrant Cloud; `render.yaml` describes the service. See
+[`docs/deployment.md`](docs/deployment.md#how-to-deploy-render-free).
 
 ## Configuration
 

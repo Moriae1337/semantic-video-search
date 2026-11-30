@@ -91,7 +91,7 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
 
     s = get_settings()
-    from svs.ingest.process import load_processed
+    from svs.manifest import load_processed
 
     # dataset captions, if present, to eyeball whether a hit is right
     captions_file = s.data_dir / "raw" / "msrvtt" / "captions.json"

@@ -26,12 +26,21 @@ ingest = [
 store = [
     "qdrant-client>=1.12",
 ]
-# Search API (zone C3) and web UI (zone D3).
+# Search API (zone C3) with the light HTML page.
 api = [
     "fastapi>=0.115",
     "uvicorn[standard]>=0.30",
-    "gradio>=5",
     "httpx>=0.27",  # fastapi.testclient
+    "huggingface_hub>=0.24",  # deployment assets (svs.assets)
+]
+# Gradio search page (zone D3), the richer local UI.
+ui = [
+    "gradio>=5",
+]
+# Torch-free query embeddings (ONNX Runtime), for small servers.
+onnx = [
+    "onnxruntime>=1.18",
+    "tokenizers>=0.19",
 ]
 # MCP server: the search as a tool for AI agents (Claude Desktop, Claude Code, ...).
 mcp = [
@@ -48,6 +57,9 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+svs = ["static/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
