@@ -14,3 +14,7 @@ models/
 *.mp4
 *.mkv
 *.avi
+
+# web UI (zone D3)
+web/node_modules/
+web/dist/

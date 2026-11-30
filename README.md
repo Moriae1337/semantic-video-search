@@ -74,17 +74,39 @@ On a GPU set `SVS_DEVICE=cuda`.
 
 ## API and web UI
 
+Build the UI once (Node 20+), then start the API:
+
+```bash
+cd web && npm install && npm run build && cd ..
+```
+
 ```bash
 uvicorn svs.api:app --port 8000     # loads CLIP once, connects to Qdrant
 ```
 
-- http://localhost:8000/ui — search page (Gradio): type a query, get playable 5-second clips;
+- http://localhost:8000 — the web UI (React + TypeScript, `web/`): query field, K selector,
+  results with thumbnails, score and timestamps, playback of the found moment, video upload with
+  a live processing status;
+- http://localhost:8000/ui — the same search as a Gradio page. It needs no Node build, so it is
+  the fallback if `web/dist` is missing — then `/` redirects there;
 - `POST /search` `{"query": "a dog in the snow", "k": 10}` — JSON results with `thumbnail_url`
   and `clip_url` (`/media/raw/...mp4#t=start,end`, the browser seeks to the moment);
+- `POST /videos` (multipart `file`) — upload a video; it is cut, embedded and indexed in the
+  background. `GET /videos/{video_id}` reports `queued | processing | indexing | done | failed`;
 - `GET /health` — model, collection, number of points; http://localhost:8000/docs — OpenAPI.
 
 Only `data/frames` and `data/raw` are served under `/media`. If `.env` points to a local index
 but you want the cloud one, run with `SVS_QDRANT_PATH=` (empty means unset).
+
+### Working on the UI
+
+```bash
+cd web && npm run dev     # http://localhost:5173, API calls proxied to :8000
+```
+
+Keep `uvicorn` running on port 8000 next to it (`SVS_API_BASE_URL` points the proxy elsewhere).
+`npm run build` writes `web/dist`, which is what the API serves; `npm run typecheck` is the
+TypeScript check. See [`docs/interfaces.md`](docs/interfaces.md) for the HTTP contract.
 
 ## Configuration
 

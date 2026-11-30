@@ -73,18 +73,35 @@ Paths are relative to `SVS_DATA_DIR`. All models are `extra="forbid"`: unknown f
 
   Frame mode adds `frame_index` and `frame_time`. Index `video_id` as a keyword field for filters.
 
-## HTTP API (draft for C3 and D3)
+## HTTP API (C3 and D3)
 
 | Method | Path | Body / params | Response |
 |---|---|---|---|
 | `POST` | `/search` | `SearchRequest` `{query, k=10, video_id?}` | `SearchResponse` |
-| `POST` | `/videos` | multipart file | `{video_id, status}` |
-| `GET` | `/videos/{video_id}` | | `{video_id, status: queued\|processing\|done\|failed, error?}` |
-| `GET` | `/media/thumbnails/{segment_id}.jpg` | | image |
-| `GET` | `/media/clips/{segment_id}.mp4` | | video |
+| `POST` | `/videos` | multipart `file` | `202` + `VideoStatus` (processing continues in the background) |
+| `GET` | `/videos` | | `list[VideoStatus]`, newest first (uploads this process has seen) |
+| `GET` | `/videos/{video_id}` | | `VideoStatus` |
+| `GET` | `/health` | | `{status, model, collection, points}` |
+| `GET` | `/media/frames/...`, `/media/raw/...` | | thumbnails, frames and source videos |
 
-Errors: `422` invalid request (e.g. empty query), `404` unknown video, `503` Qdrant unavailable.
+`VideoStatus.status` is `queued` → `processing` (zone A cuts the video) → `indexing` (zones B+C)
+→ `done`, or `failed` with `error` set. Only `done` means the video can be found by search; the
+UI polls `GET /videos/{video_id}` until then. A video processed before the API started reports
+`done` from its manifest.
+
+Clips are not cut: `SearchResult.clip_url` is the source video plus a `#t=start,end` media
+fragment, served with HTTP Range support.
+
+Errors: `422` invalid request (empty query, no file extension, empty file), `415` not a video,
+`413` over `SVS_MAX_UPLOAD_MB`, `404` unknown video, `503` Qdrant unavailable. A file that cannot
+be decoded is not a request error: the upload is accepted and the *job* ends as `failed`.
 Example response: [`tests/fixtures/search_response.json`](../tests/fixtures/search_response.json).
+
+## Web UI
+
+`web/` (React + TypeScript) is built to `web/dist` and served by the API at `/`; the Gradio page
+stays at `/ui`. The TypeScript types in [`web/src/api.ts`](../web/src/api.ts) mirror the models
+above — change one and change the other.
 
 ## Fixtures
 
