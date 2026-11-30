@@ -11,32 +11,21 @@ from __future__ import annotations
 
 import json
 import os
-from dataclasses import dataclass
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
 from svs.config import Settings, get_settings
 from svs.ingest.frames import FrameRequest, extract_frames
 from svs.ingest.probe import IngestError, probe_video
 from svs.ingest.segment import plan_segments
-from svs.schemas import Segment, Video, make_segment_id
-
-FRAMES_SUBDIR = "frames"
-MANIFEST = "manifest.json"
-
-
-@dataclass(frozen=True)
-class ProcessedVideo:
-    video: Video
-    segments: list[Segment]
-
-
-def video_dir(video_id: str) -> PurePosixPath:
-    """Folder of one video's outputs, relative to SVS_DATA_DIR."""
-    return PurePosixPath(FRAMES_SUBDIR) / video_id
-
-
-def manifest_path(video_id: str, settings: Settings) -> Path:
-    return settings.data_dir / video_dir(video_id) / MANIFEST
+from svs.manifest import (  # noqa: F401  (re-exported: old import path)
+    FRAMES_SUBDIR,
+    MANIFEST,
+    ProcessedVideo,
+    load_processed,
+    manifest_path,
+    video_dir,
+)
+from svs.schemas import Segment, make_segment_id
 
 
 def process_video(path: str | Path, settings: Settings | None = None) -> ProcessedVideo:
@@ -96,16 +85,3 @@ def _write_manifest(result: ProcessedVideo, settings: Settings) -> None:
     tmp = target.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     os.replace(tmp, target)
-
-
-def load_processed(video_id: str, settings: Settings | None = None) -> ProcessedVideo | None:
-    """Read a finished video back from its manifest, or None if it wasn't processed yet."""
-    s = settings or get_settings()
-    path = manifest_path(video_id, s)
-    if not path.exists():
-        return None
-    data = json.loads(path.read_text(encoding="utf-8"))
-    return ProcessedVideo(
-        video=Video.model_validate(data["video"]),
-        segments=[Segment.model_validate(x) for x in data["segments"]],
-    )

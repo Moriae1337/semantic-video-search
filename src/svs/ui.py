@@ -30,7 +30,8 @@ CSS = """
             grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .svs-card { border: 1px solid var(--border-color-primary); border-radius: 10px; overflow: hidden;
             background: var(--block-background-fill); }
-.svs-card video { width: 100%; aspect-ratio: 4 / 3; background: #000; display: block; }
+.svs-card video, .svs-card img { width: 100%; object-fit: cover; aspect-ratio: 4 / 3;
+                                 background: #000; display: block; }
 .svs-meta { padding: 8px 10px; font-size: 13px; display: flex; justify-content: space-between;
             gap: 8px; }
 .svs-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -50,10 +51,15 @@ def render(resp: SearchResponse) -> str:
     cards = []
     for rank, r in enumerate(resp.results, 1):
         title = escape(r.video_title or r.video_id)
+        if r.clip_url:
+            media = (
+                f'<video controls preload="none" poster="{escape(r.thumbnail_url)}" '
+                f'src="{escape(r.clip_url)}"></video>'
+            )
+        else:  # deployed demo: no source videos, show the thumbnail only
+            media = f'<img src="{escape(r.thumbnail_url)}" alt="" loading="lazy">'
         cards.append(
-            f'<div class="svs-card">'
-            f'<video controls preload="none" poster="{escape(r.thumbnail_url)}" '
-            f'src="{escape(r.clip_url)}"></video>'
+            f'<div class="svs-card">{media}'
             f'<div class="svs-meta"><span class="svs-title">{rank}. {title} · '
             f"{fmt_time(r.start)}–{fmt_time(r.end)}</span>"
             f'<span class="svs-score">{r.score:.3f}</span></div></div>'
