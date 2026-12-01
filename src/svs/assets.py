@@ -48,10 +48,32 @@ def model_files(settings: Settings) -> list[str]:
     return [f"{rel}/{settings.onnx_file}", f"{rel}/tokenizer.json"]
 
 
+class AssetsUnavailable(RuntimeError):
+    """The server can't start without its assets; says what to check instead of a bare 404."""
+
+
 def ensure_assets(settings: Settings) -> bool:
     """Download what's missing if `assets_repo` is set. Returns True if anything was fetched."""
     if not settings.assets_repo:
         return False
+    from huggingface_hub.errors import EntryNotFoundError, RepositoryNotFoundError
+
+    try:
+        return _ensure_assets(settings)
+    except RepositoryNotFoundError as e:
+        # HF answers 404 both for a missing repo and for a private one the token can't read
+        raise AssetsUnavailable(
+            f"HF dataset {settings.assets_repo!r} not found or not readable: check that it "
+            "exists (python scripts/upload_assets.py --repo ...) and that HF_TOKEN is a token "
+            "with read access to it"
+        ) from e
+    except EntryNotFoundError as e:
+        raise AssetsUnavailable(
+            f"a file is missing in {settings.assets_repo!r}: re-run scripts/upload_assets.py"
+        ) from e
+
+
+def _ensure_assets(settings: Settings) -> bool:
     from huggingface_hub import hf_hub_download  # token: HF_TOKEN env var (a server secret)
 
     fetched = False
