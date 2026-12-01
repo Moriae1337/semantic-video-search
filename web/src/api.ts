@@ -1,8 +1,10 @@
 /**
  * The HTTP contract with the FastAPI backend (src/svs/schemas.py).
  *
- * Same origin in production (the API serves web/dist at "/"); in `npm run dev` Vite proxies
- * these paths to uvicorn, so the base URL stays empty either way.
+ * Locally the API serves web/dist at "/", and `npm run dev` proxies to uvicorn: the base URL is
+ * empty. On Cloudflare Pages the UI and the API are on different hosts: VITE_API_BASE_URL is set
+ * at build time, the API allows that origin (SVS_CORS_ORIGINS), and the media links the API
+ * returns ("/media/...", "/clip/...") are made absolute so they point at the API, not at Pages.
  */
 
 export interface SearchResult {
@@ -14,7 +16,10 @@ export interface SearchResult {
   /** Cosine similarity, higher is better. */
   score: number;
   thumbnail_url: string;
-  /** "/media/raw/....mp4#t=start,end" — the browser seeks to the moment. */
+  /**
+   * "/media/raw/....mp4#t=start,end" or "/clip/<video_id>#t=start,end" (redirects to a signed
+   * link in R2) — the browser seeks to the moment. Empty when the server has no source video.
+   */
   clip_url: string;
   matched_frame_time: number | null;
 }
@@ -46,6 +51,8 @@ export interface Health {
   model: string;
   collection: string;
   points: number;
+  /** False on the small deployed server: it searches but cannot process uploads. */
+  uploads?: boolean;
 }
 
 /** A request that reached the API and came back with an error status. */
@@ -67,7 +74,13 @@ export class OfflineError extends Error {
   }
 }
 
-const BASE = import.meta.env.VITE_API_BASE_URL ?? "";
+const BASE = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/+$/, "");
+
+/** A path the API returned, as a URL that works from wherever the UI is hosted. */
+export function apiUrl(path: string): string {
+  if (!path || /^https?:\/\//.test(path)) return path;
+  return BASE + path;
+}
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
@@ -96,17 +109,20 @@ async function detail(response: Response): Promise<string> {
   return response.statusText || `HTTP ${response.status}`;
 }
 
-export function search(
-  query: string,
-  k: number,
-  signal?: AbortSignal,
-): Promise<SearchResponse> {
+export function search(query: string, k: number, signal?: AbortSignal): Promise<SearchResponse> {
   return request<SearchResponse>("/search", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ query, k }),
     ...(signal ? { signal } : {}),
-  });
+  }).then((response) => ({
+    ...response,
+    results: response.results.map((r) => ({
+      ...r,
+      thumbnail_url: apiUrl(r.thumbnail_url),
+      clip_url: apiUrl(r.clip_url),
+    })),
+  }));
 }
 
 export function health(): Promise<Health> {
@@ -150,7 +166,9 @@ export function uploadVideo(
       const value = (body as { detail?: unknown } | null)?.detail;
       reject(new ApiError(xhr.status, typeof value === "string" ? value : xhr.statusText));
     });
-    xhr.addEventListener("error", () => reject(new OfflineError("The upload did not reach the API.")));
+    xhr.addEventListener("error", () =>
+      reject(new OfflineError("The upload did not reach the API.")),
+    );
     xhr.addEventListener("abort", () => reject(new OfflineError("Upload cancelled.")));
     xhr.send(form);
   });

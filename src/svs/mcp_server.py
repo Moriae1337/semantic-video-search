@@ -80,9 +80,16 @@ def describe(rank: int, r: SearchResult, base_url: str) -> str:
     return line
 
 
+def public_base_url(settings: Settings) -> str:
+    """Links in answers must open outside this machine: the public host when deployed."""
+    if settings.public_host:
+        return f"https://{settings.public_host}"
+    return settings.api_base_url.rstrip("/")
+
+
 def build_server(get_service: Callable, settings: Settings) -> MCPServer:
     server = MCPServer("semantic-video-search", instructions=INSTRUCTIONS)
-    base_url = settings.api_base_url.rstrip("/")
+    base_url = public_base_url(settings)
 
     def answer(resp: SearchResponse, with_images: bool) -> list:
         if not resp.results:

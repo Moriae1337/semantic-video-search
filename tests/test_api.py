@@ -272,6 +272,63 @@ def test_a_clip_outside_the_served_folders_has_no_url(tmp_path):
         assert c.get(hit["thumbnail_url"]).status_code == 200
 
 
+def _with_r2(settings):
+    from pydantic import SecretStr
+
+    settings.r2_endpoint = "https://acc123.r2.cloudflarestorage.com"
+    settings.r2_access_key_id = "test-key"
+    settings.r2_secret_access_key = SecretStr("test-secret")  # signing is offline: no network
+
+
+def test_clip_link_redirects_to_a_signed_r2_url(searcher):
+    (searcher.settings.data_dir / "raw" / "a.mp4").unlink()  # the server has no source file
+    _with_r2(searcher.settings)
+    with TestClient(create_app(searcher=searcher, ui=False, mcp=False)) as c:
+        [hit] = c.post("/search", json={"query": "green", "k": 1}).json()["results"]
+        assert hit["clip_url"] == f"/clip/{hit['video_id']}#t=1.00,2.00"
+        r = c.get(hit["clip_url"].split("#")[0], follow_redirects=False)
+    assert r.status_code == 302
+    url = r.headers["location"]
+    assert url.startswith("https://acc123.r2.cloudflarestorage.com/svs-videos/videos/")
+    assert f"{hit['video_id']}.mp4?" in url and "X-Amz-Signature=" in url
+    assert "X-Amz-Expires=3600" in url
+    assert r.headers["cache-control"] == "private, max-age=1800"
+
+
+def test_clip_link_prefers_the_local_file(searcher):
+    _with_r2(searcher.settings)
+    with TestClient(create_app(searcher=searcher, ui=False, mcp=False)) as c:
+        [hit] = c.post("/search", json={"query": "green", "k": 1}).json()["results"]
+        assert hit["clip_url"].startswith("/media/raw/a.mp4#")
+        r = c.get(f"/clip/{hit['video_id']}", follow_redirects=False)
+        assert (r.status_code, r.headers["location"]) == (302, "/media/raw/a.mp4")
+
+
+def test_clip_link_404s(searcher):
+    (searcher.settings.data_dir / "raw" / "a.mp4").unlink()
+    with TestClient(create_app(searcher=searcher, ui=False, mcp=False)) as c:
+        assert c.get("/clip/nope", follow_redirects=False).status_code == 404
+        [hit] = c.post("/search", json={"query": "green", "k": 1}).json()["results"]
+        # no file here and no R2: nothing to play
+        assert c.get(f"/clip/{hit['video_id']}", follow_redirects=False).status_code == 404
+
+
+def test_cors_allows_only_the_configured_web_ui(searcher):
+    searcher.settings.cors_origins = "https://svs.pages.dev/, http://localhost:5173"
+    preflight = {"access-control-request-method": "POST"}
+    with TestClient(create_app(searcher=searcher, ui=False, mcp=False)) as c:
+        ok = c.options("/search", headers={"origin": "https://svs.pages.dev", **preflight})
+        bad = c.options("/search", headers={"origin": "https://evil.example", **preflight})
+        get = c.get("/health", headers={"origin": "https://svs.pages.dev"})
+    assert ok.headers["access-control-allow-origin"] == "https://svs.pages.dev"
+    assert "access-control-allow-origin" not in bad.headers
+    assert get.headers["access-control-allow-origin"] == "https://svs.pages.dev"
+
+
+def test_health_says_whether_uploads_work(client):
+    assert client.get("/health").json()["uploads"] is True  # PyAV is installed here
+
+
 def test_rate_limit_is_429(searcher):
     searcher.settings.search_rate_per_minute = 2
     with TestClient(create_app(searcher=searcher, ui=False, mcp=False)) as c:
@@ -321,17 +378,19 @@ def test_mcp_over_http(searcher):
         assert bad.status_code in (403, 421)
 
 
-def test_server_code_needs_no_av_torch_or_gradio():
-    """The Render image has none of them; importing the serving path must not pull them in."""
+def test_server_code_needs_no_av_torch_gradio_or_boto3():
+    """The Render image has none of them (boto3 alone would take ~50 MB of its 512):
+    importing the serving path, signed video links included, must not pull them in."""
     import subprocess
     import sys
 
     code = (
         "import sys\n"
-        "for m in ('av', 'torch', 'open_clip', 'gradio'): sys.modules[m] = None\n"
+        "for m in ('av', 'torch', 'open_clip', 'gradio', 'boto3', 'botocore'):\n"
+        "    sys.modules[m] = None\n"
         "from svs.api import SearchService, create_app\n"
         "from svs.manifest import load_processed\n"
-        "import svs.assets, svs.onnx_text, svs.search, svs.embeddings\n"
+        "import svs.assets, svs.clips, svs.onnx_text, svs.search, svs.embeddings\n"
     )
     r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr

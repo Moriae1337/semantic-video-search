@@ -8,6 +8,7 @@ Endpoints:
   GET  /videos          every upload this process knows about, newest first
   GET  /videos/{id}     VideoStatus: queued | processing | indexing | done | failed
   GET  /health          is the index reachable, how many points
+  GET  /clip/{video_id} redirect to a playable source video (local file or signed R2 link)
   GET  /media/…         frames, thumbnails and source videos (files under SVS_DATA_DIR)
 """
 
@@ -28,6 +29,7 @@ from fastapi import FastAPI, HTTPException, UploadFile
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
+from svs.clips import ClipStore, clip_store, object_key
 from svs.config import Settings, get_settings
 from svs.schemas import (
     JobStatus,
@@ -97,9 +99,10 @@ class RateLimiter:
 class SearchService:
     """Turns raw hits into API results: adds titles and media URLs. Shared by the API and the UI."""
 
-    def __init__(self, searcher: Searcher):
+    def __init__(self, searcher: Searcher, clips: ClipStore | None = None):
         self.searcher = searcher
         self.settings = searcher.settings
+        self.clips = clips if clips is not None else clip_store(self.settings)
         self._video = lru_cache(maxsize=4096)(self._load_video)
         self._limiter = RateLimiter(self.settings.search_rate_per_minute)
 
@@ -118,10 +121,20 @@ class SearchService:
         """Drop the title/path cache: a video just indexed must not stay cached as missing."""
         self._video.cache_clear()
 
+    def video(self, video_id: str) -> tuple[Video | None, bool]:
+        return self._video(video_id)
+
     def to_result(self, h: SegmentHit) -> SearchResult:
-        video, playable = self._video(h.video_id)
+        video, local = self._video(h.video_id)
         # Media fragment "#t=start,end": the browser seeks to the moment and stops at its end.
-        clip = f"{media_url(video.path)}#t={h.start:.2f},{h.end:.2f}" if playable else ""
+        # A fragment survives redirects, so /clip/... (-> signed R2 link) keeps it too.
+        moment = f"#t={h.start:.2f},{h.end:.2f}"
+        if local:
+            clip = media_url(video.path) + moment  # type: ignore[union-attr]
+        elif video is not None and self.clips is not None:
+            clip = f"/clip/{quote(h.video_id)}" + moment
+        else:
+            clip = ""
         return SearchResult(
             segment_id=h.segment_id,
             video_id=h.video_id,
@@ -187,6 +200,15 @@ def create_app(
                 svc.searcher.close()
 
     app = FastAPI(title="Semantic Video Search", version="0.1.0", lifespan=lifespan)
+    if s.cors_origin_list:  # the web UI on another origin (Cloudflare Pages)
+        from fastapi.middleware.cors import CORSMiddleware
+
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=s.cors_origin_list,
+            allow_methods=["GET", "POST"],
+            allow_headers=["Content-Type"],
+        )
 
     def service() -> SearchService:
         if "service" not in state:  # lifespan didn't run (shouldn't happen under uvicorn)
@@ -303,8 +325,28 @@ def create_app(
             "model": svc.searcher.embedder.model_tag,
             "collection": s.collection_name,
             "points": points,
+            "uploads": "jobs" in state,  # False on the small server (no PyAV): hide uploads
             **_memory(),
         }
+
+    @app.get("/clip/{video_id}", include_in_schema=False)
+    def clip(video_id: str) -> RedirectResponse:
+        """A stable link to a source video. Redirects to the file under /media or to a signed
+        R2 link that lives `clip_link_ttl` s; append #t=start,end to open at a moment."""
+        svc = service()
+        video, local = svc.video(video_id)
+        if video is None:
+            raise HTTPException(404, f"no video {video_id!r}")
+        if local:
+            return RedirectResponse(media_url(video.path), status_code=302)
+        if svc.clips is None:
+            raise HTTPException(404, "source videos are not available on this server")
+        url = svc.clips.signed_url(object_key(video_id, video.path))
+        # The browser may reuse the redirect for a while, never past the link's lifetime.
+        max_age = max(0, s.clip_link_ttl // 2)
+        return RedirectResponse(
+            url, status_code=302, headers={"Cache-Control": f"private, max-age={max_age}"}
+        )
 
     if mcp_server is not None:
         # The MCP app's routes (POST/GET /mcp) join ours; one server, one port.

@@ -22,16 +22,19 @@ machines; the cloud only stores results and answers queries.
 | Metadata, processing status, vector search to compare | MongoDB Atlas Free (ex-M0) | 512 MB storage, 100 ops/s | ~10k videos + ~100k segments, small docs |
 | API + UI + MCP | Render free web service (Docker) | 512 MB RAM, 0.1 CPU, sleeps after 15 min | ONNX CLIP text encoder, ~313 MB RSS |
 | Thumbnails + manifests | Hugging Face Hub dataset repo (private) | 100 GB private | 343 MB |
+| Web UI (React) | Cloudflare Pages | unlimited static requests and bandwidth | ~0.4 MB |
+| Source videos | Cloudflare R2 bucket (private) | 10 GB storage, free egress | 6.7 GB |
 | CI | GitHub Actions | free for public repos | lint + CPU tests |
 | Indexing | our GPU machine | — | once per model/config |
 
 ## Rules
 
-- **Raw videos are never uploaded.** MSR-VTT is a research dataset that isn't ours to
-  redistribute; everyone gets it with `scripts/download_dataset.py`. We publish only derived data
-  (vectors, thumbnails) for the demo.
+- **Raw videos are never public.** MSR-VTT is a research dataset that isn't ours to
+  redistribute; everyone gets it with `scripts/download_dataset.py`. The demo keeps a copy in a
+  private R2 bucket and only plays the moments search found, through signed links that expire
+  (`SVS_CLIP_LINK_TTL`, 1 h). No listing, no public bucket URL.
 - **Secrets only in `.env` / Render secrets**, never in git: `SVS_QDRANT_URL`, `SVS_QDRANT_API_KEY`,
-  `SVS_MONGO_URI`, `HF_TOKEN`.
+  `SVS_MONGO_URI`, `HF_TOKEN`, `SVS_R2_ACCESS_KEY_ID`, `SVS_R2_SECRET_ACCESS_KEY`.
 - **Same code locally and in the cloud.** Only config changes: local Qdrant/Mongo in Docker (or
   Qdrant local mode) for development, cloud URLs for the demo.
 - **Free tiers are for demos, not load.** Free clusters can pause when idle and Spaces sleep; the
@@ -44,6 +47,7 @@ machines; the cloud only stores results and answers queries.
 2. MongoDB Atlas: free cluster → connection string; allow the Space's and our IPs.
 3. Hugging Face: a write token (laptop) and a read-only token (server); a private dataset repo.
 4. Render: GitHub sign-up, a Blueprint from `render.yaml`.
+5. Cloudflare: an R2 bucket + API token (videos), a Pages project from this repo (web UI).
 
 ## Order of work
 
@@ -92,3 +96,42 @@ Measured locally in the same mode (ONNX fp16, one thread, no torch/Gradio, Qdran
 
 Protection of the free tiers: at most `SVS_SEARCH_RATE_PER_MINUTE` searches per minute for the
 whole server (60 in the image; 429 above it), and the MCP endpoint accepts only its own host.
+
+## Web UI on Cloudflare Pages, videos in R2
+
+```
+ browser ── page ─────────> Cloudflare Pages   (web/dist: React UI, static)
+    │  ──── /search, /health ─> Render API     (CORS: only the Pages origin)
+    │  ──── /clip/<id>#t=… ───> Render API ── 302 ──> signed R2 URL (1 h)
+    └────── video bytes (Range) ────────────────────> Cloudflare R2 (private bucket)
+```
+
+The API never carries video: `/clip/<video_id>` is a stable link (fine to keep in a chat or an
+MCP answer), and every visit redirects to a fresh presigned URL. The `#t=start,end` fragment
+survives the redirect, so the player opens at the moment. R2 has no egress fees and serves
+Range requests, so seeking works without downloading the whole file.
+
+**R2 (once):**
+
+1. Cloudflare dashboard → R2 → create bucket `svs-videos` (private: no public access, no r2.dev).
+2. R2 → Manage API tokens → create a token with **Object Read & Write** on that bucket. Note the
+   Access Key ID, Secret Access Key and the S3 endpoint `https://<account_id>.r2.cloudflarestorage.com`.
+3. Put them into `.env` (`SVS_R2_ENDPOINT`, `SVS_R2_ACCESS_KEY_ID`, `SVS_R2_SECRET_ACCESS_KEY`)
+   and upload: `python scripts/upload_videos.py --limit 20`, then without `--limit` (6.7 GB,
+   re-runnable, skips what is there).
+4. For the server, a second token with **Object Read** only → Render secrets of the same names.
+
+**Pages (once):** Workers & Pages → Create → Pages → connect this GitHub repo.
+
+| Setting | Value |
+|---|---|
+| Production branch | `main` |
+| Root directory | `web` |
+| Build command | `npm run build` |
+| Build output | `dist` |
+| Env `VITE_API_BASE_URL` | `https://<service>.onrender.com` |
+| Env `NODE_VERSION` | `22` |
+
+Then add the Pages URL (e.g. `https://svs.pages.dev`) to Render as `SVS_CORS_ORIGINS`.
+Pushes to `main` rebuild both. The Render page at `/ui` stays as a fallback; on Pages the
+"Add a video" tab is hidden because `/health` reports `uploads: false` (no PyAV on Render).

@@ -36,6 +36,6 @@ jobs:
       - name: Install (no torch: fast tests use a fake embedder)
         run: |
           uv venv -p ${{ matrix.python }}
-          uv pip install -e ".[ingest,store,api,dev]"
+          uv pip install -e ".[ingest,store,api,mcp,r2,dev]"
       - name: Tests
         run: uv run --no-sync pytest -m "not slow" -q

@@ -43,6 +43,10 @@ onnx = [
     "onnxruntime>=1.18",
     "tokenizers>=0.19",
 ]
+# Source videos in Cloudflare R2 (S3 API): signed links, scripts/upload_videos.py.
+r2 = [
+    "boto3>=1.34",
+]
 # MCP server: the search as a tool for AI agents (Claude Desktop, Claude Code, ...).
 mcp = [
     "mcp>=2.0",

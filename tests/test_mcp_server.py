@@ -101,3 +101,12 @@ def test_warm_up_then_call_builds_once():
     lazy.warm_up()
     assert ready.wait(5)
     assert lazy() is lazy() and calls == [1]
+
+
+def test_links_use_the_public_host_when_deployed(tmp_path):
+    from svs.mcp_server import public_base_url
+
+    local = Settings(data_dir=tmp_path, _env_file=None)
+    deployed = Settings(data_dir=tmp_path, SVS_PUBLIC_HOST="svs.onrender.com", _env_file=None)
+    assert public_base_url(local) == "http://localhost:8000"
+    assert public_base_url(deployed) == "https://svs.onrender.com"
