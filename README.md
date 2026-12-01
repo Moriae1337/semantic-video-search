@@ -11,6 +11,14 @@ vectors go to Qdrant, and search returns segments with timestamps.
 - Decisions log: [`docs/decisions.md`](docs/decisions.md)
 - Free cloud deployment plan: [`docs/deployment.md`](docs/deployment.md)
 - Search quality (Recall@K): [`docs/evaluation.md`](docs/evaluation.md)
+- Problem, users and scope (D1): [`docs/problem-statement.md`](docs/problem-statement.md)
+- Review of existing solutions (D2): [`docs/existing-solutions.md`](docs/existing-solutions.md)
+- Demo script for the defense (D4): [`docs/demo-script.md`](docs/demo-script.md)
+- Defense slides (D5), open in a browser: [`docs/presentation.html`](docs/presentation.html)
+- What to say on each slide (D5): [`docs/presentation-text.md`](docs/presentation-text.md)
+- Ukrainian / українською: [`docs/presentation-uk.html`](docs/presentation-uk.html) ·
+  [`docs/presentation-text-uk.md`](docs/presentation-text-uk.md) ·
+  [`docs/demo-script-uk.md`](docs/demo-script-uk.md)
 
 ## Install
 
