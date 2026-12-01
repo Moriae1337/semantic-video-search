@@ -8,6 +8,7 @@ Images can't be embedded here: indexing stays on the GPU machine.
 from __future__ import annotations
 
 import re
+import threading
 from collections.abc import Sequence
 from html import unescape
 from pathlib import Path
@@ -54,6 +55,9 @@ class OnnxTextEmbedder:
         self.tokenizer = Tokenizer.from_file(str(tokenizer_path))
         self.model_tag = model_tag
         self.dim = self.session.get_outputs()[0].shape[-1]
+        # One inference at a time: on a tiny server parallel runs don't go faster, but each one
+        # allocates its own buffers, and a few at once would exceed the memory limit.
+        self._lock = threading.Lock()
 
     def tokenize(self, texts: Sequence[str]) -> np.ndarray:
         """Same ids as open_clip's tokenizer: [SOT] bpe... [EOT], cut to 77, padded with 0."""
@@ -66,7 +70,9 @@ class OnnxTextEmbedder:
         return out
 
     def embed_text(self, texts: Sequence[str]) -> np.ndarray:
-        (vecs,) = self.session.run(None, {"tokens": self.tokenize(texts)})
+        tokens = self.tokenize(texts)
+        with self._lock:
+            (vecs,) = self.session.run(None, {"tokens": tokens})
         vecs = vecs.astype(np.float32)
         return vecs / np.linalg.norm(vecs, axis=1, keepdims=True)
 

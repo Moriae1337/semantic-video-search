@@ -19,7 +19,13 @@ ENV SVS_DATA_DIR=/home/app/srv/data \
     SVS_EMBED_BACKEND=onnx \
     SVS_UI_KIND=html \
     SVS_QDRANT_PATH= \
-    SVS_SEARCH_RATE_PER_MINUTE=60     SVS_ONNX_THREADS=1     OMP_NUM_THREADS=1     OPENBLAS_NUM_THREADS=1     MKL_NUM_THREADS=1
+    SVS_SEARCH_RATE_PER_MINUTE=60 \
+    SVS_ONNX_THREADS=1 \
+    OMP_NUM_THREADS=1 \
+    OPENBLAS_NUM_THREADS=1 \
+    MKL_NUM_THREADS=1 \
+    MALLOC_ARENA_MAX=2
 # One thread everywhere: the container sees all host cores but gets 0.1 CPU and 512 MB. Thread
 # pools sized to the host (ONNX Runtime, OpenBLAS) each keep their own buffers -> out of memory.
+# MALLOC_ARENA_MAX: glibc keeps a memory arena per thread; two are enough and fragment less.
 CMD ["sh", "-c", "uvicorn svs.api:app --host 0.0.0.0 --port ${PORT:-10000} --proxy-headers --forwarded-allow-ips '*'"]
