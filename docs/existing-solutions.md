@@ -15,19 +15,19 @@ timestamped segments that the UI plays with `#t=start,end`. Numbers in
 
 ## Commercial products
 
-**Twelve Labs (Marengo 3.5 / 3.0).** The closest commercial equivalent of our pipeline, one level
-up. Marengo is an embedding model that "analyzes visual, audio, and text information" — visual
-covers actions, objects, events, OCR and brand logos; audio covers ambient sound, music and speech.
-Marengo 3.5 (128/256/512-d, no duration limit) is embeddings only: the platform's `/search` does
-not support it, so you search the vectors in your own store, exactly as we do with Qdrant;
-platform-side search needs Marengo 3.0. Billing is asset storage plus "workloads" — per search
-call, per second of video embedded, per 1k tokens for 3.5 — with a free tier of 10 video hours per
-index. Cloud only, no weights to download. (Their pricing page returns 403 to automated clients, so
-no dollar figures are quoted here.) *As a platform:* you create an index, fix its model options at
-creation — they cannot be changed afterwards — upload videos into it and wait for indexing; from
-then on it is API calls against that index, metered against a monthly workload allowance. The Free,
-Plus, Pro and Enterprise plans differ in storage and allowance, and overage is off by default below
-Enterprise.
+**Twelve Labs (Marengo 3.5 / 3.0).** The closest commercial equivalent of our pipeline, with more
+signals behind it. Marengo is an embedding model that "analyzes visual, audio, and text
+information" — visual covers actions, objects, events, OCR and brand logos; audio covers ambient
+sound, music and speech. Marengo 3.5 (128/256/512-d, no duration limit) is embeddings only: the
+platform's `/search` does not support it, so you search the vectors in your own store, exactly as
+we do with Qdrant; platform-side search needs Marengo 3.0. Billing is asset storage plus
+"workloads" — per search call, per second of video embedded, per 1k tokens for 3.5 — with a free
+tier of 10 video hours per index. Cloud only, no weights to download. (Their pricing page returns
+403 to automated clients, so no dollar figures are quoted here.) *As a platform:* you create an
+index, fix its model options at creation — they cannot be changed afterwards — upload videos into
+it and wait for indexing; from then on it is API calls against that index, metered against a
+monthly workload allowance. The Free, Plus, Pro and Enterprise plans differ in storage and
+allowance, and overage is off by default below Enterprise.
 
 **Google Vertex AI multimodal embeddings (`multimodalembedding@001`, `gemini-embedding-2`).** An
 embedding API with no index attached: a drop-in replacement for our CLIP step, not for the whole
@@ -47,14 +47,14 @@ to build; quotas are per project and region.
 search at all. It runs 30+ models over a video — transcription in over 50 languages, OCR, faces,
 labels, scenes and shots, observed people, topics, sentiment — and then searches those extracted
 insights: "Deep search: To enhance the search experience across a video library, use the insights
-extracted from the video." Nothing in the docs describes vectors. Insights carry timestamps and confidence, so
-results are moment-level; presets are Basic / Standard / Advanced, and an Azure Arc extension runs
-it on-prem. Better than us at anything spoken or written on screen; worse in that a query whose
-words appear in no transcript or label returns nothing at all. *As a platform:* the most finished
-product of the three — a web application where you upload media, choose a preset and get a
-per-video insights page, with a REST API for the same operations. Your media stays in your own
-Azure Storage account while insights live in Microsoft-managed storage, and the brand, language,
-person and speech models can be customised per account.
+extracted from the video." Nothing in the docs describes vectors. Insights carry timestamps and
+confidence, so results are moment-level; presets are Basic / Standard / Advanced, and an Azure Arc
+extension runs it on-prem. Better than us at anything spoken or written on screen; worse in that a
+query whose words appear in no transcript or label returns nothing at all. *As a platform:* the
+most finished product of the three — a web application where you upload media, choose a preset and
+get a per-video insights page, with a REST API for the same operations. Your media stays in your
+own Azure Storage account while insights live in Microsoft-managed storage, and the brand,
+language, person and speech models can be customised per account.
 
 ## Open source
 
@@ -75,12 +75,12 @@ product.
 database you use from Python". Declare a video table, create a view with `frame_iterator` (`fps`,
 `num_frames` or `keyframes_only`), call `add_embedding_index` with a CLIP model, query with
 `similarity(string=query)` — ingest, index and search in a dozen lines, with `pos` and `pts` on
-each frame to map a hit back to a time. It runs locally on PostgreSQL with media on local disk, and
-a hosted cloud exists. It would have turned most of zones A–C into configuration, at the price of
-its data model, its storage and its upgrade cycle — and of not building the pipeline, which is what
-the course actually asks for. *As a platform:* a library rather than a service — `pip install`,
-write Python, and the data lands in a local PostgreSQL with media on disk; the same script runs
-against their hosted cloud if you would rather not keep the storage.
+each frame to map a hit back to a time. It runs locally on PostgreSQL with media on local disk,
+and a hosted cloud exists. It would have turned most of zones A–C into configuration, at the price
+of its data model, its storage and its upgrade cycle — and of not building the pipeline ourselves,
+which is what the course asks for. *As a platform:* a library rather than a service — `pip
+install`, write Python, and the data lands in a local PostgreSQL with media on disk; the same
+script runs against their hosted cloud if you would rather not keep the storage.
 
 **`open_clip` + Qdrant (assemble it yourself).** What we chose. `open_clip` (MIT) exposes CLIP,
 SigLIP and SigLIP2 families behind one API, including our `ViT-B-32 / laion2b_s34b_b79k` weights,
@@ -92,23 +92,23 @@ thumbnails, timestamps) is ours, and it is ~500 lines in
 infrastructure we run ourselves, and every product decision — what counts as a result, what the UI
 shows, what a query costs — stays with us. That is both the price and the point.
 
-A note on picking components, found while writing this review: **Marqo**, until recently the
-obvious open-source "multimodal search engine" to compare against, archived its open-source project
-on 26 Nov 2026 ("Marqo's Open Source project is deprecated and will no longer recieve updates")
-and now sells an ecommerce search platform whose docs do not mention video at all. Milvus's own
-"video similarity search" tutorial is still image-to-video with ResNet-50 key frames, not
-text-to-video. Boring, widely used building blocks (a model library, a vector DB) survive this kind
-of pivot; a single vertical product may not.
+A note on picking components, after two dead ends while writing this review. **Marqo**, until
+recently the obvious open-source "multimodal search engine" to compare against, archived its
+open-source project on 26 Nov 2026 ("Marqo's Open Source project is deprecated") and now sells an
+ecommerce search platform whose docs do not mention video at all. Milvus's own "video similarity
+search" tutorial is still image-to-video with ResNet-50 key frames, not text-to-video. Boring,
+widely used building blocks (a model library, a vector DB) survive this kind of pivot; a single
+vertical product may not.
 
 ## Research and models
 
 **Portillo-Quintero et al. 2021, "A Straightforward Framework For Video Retrieval Using CLIP"
 (arXiv 2102.12443).** Our architecture, written down as a paper: CLIP frame features averaged over
 the video, cosine similarity against the text embedding, "no parameter finetuning is exercised".
-MSR-VTT text-to-video: **21.4 / 41.1 / 50.4, MdR 10** on the Full split (all 2,990 test videos) and
-**31.2 / 53.7 / 64.2, MdR 4** on 1k-A (1,000 candidates). It also compares frame aggregators and
-picks the plain average for being as good as k-means and cheaper. This is the row we already cite
-in [`evaluation.md`](evaluation.md).
+MSR-VTT text-to-video: **21.4 / 41.1 / 50.4, MdR (median rank) 10** on the Full split (all 2,990
+test videos) and **31.2 / 53.7 / 64.2, MdR 4** on 1k-A (1,000 candidates). It also compares frame
+aggregators and picks the plain average for being as good as k-means and cheaper. This is the row
+we already cite in [`evaluation.md`](evaluation.md).
 
 **CLIP4Clip 2021 (arXiv 2104.08860).** Transfers CLIP to video retrieval end-to-end and compares
 three similarity calculators: parameter-free mean pooling, sequential (LSTM or Transformer) and
