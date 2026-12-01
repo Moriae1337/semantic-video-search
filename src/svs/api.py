@@ -46,6 +46,9 @@ if TYPE_CHECKING:
 log = logging.getLogger("svs.api")
 
 MEDIA = "/media"
+# Served read-only under /media, never the whole data dir (.env, the Qdrant files, reports).
+# `sample` is here because `python -m svs.ingest data/sample` is the documented dev flow.
+MEDIA_DIRS = ("frames", "raw", "sample")
 UPLOAD_SUFFIXES = {".mp4", ".mov", ".mkv", ".avi", ".webm", ".m4v"}
 CHUNK = 1 << 20  # 1 MiB
 
@@ -108,7 +111,8 @@ class SearchService:
         if processed is None:
             return None, False
         video = processed.video
-        return video, (self.settings.data_dir / video.path).is_file()
+        served = video.path.replace("\\", "/").split("/", 1)[0] in MEDIA_DIRS
+        return video, served and (self.settings.data_dir / video.path).is_file()
 
     def forget_videos(self) -> None:
         """Drop the title/path cache: a video just indexed must not stay cached as missing."""
@@ -305,8 +309,7 @@ def create_app(
         # The MCP app's routes (POST/GET /mcp) join ours; one server, one port.
         app.router.routes.extend(_mcp_http_app(mcp_server, s).routes)
 
-    # Only these two folders are served: never .env, the Qdrant files or reports.
-    for sub in ("frames", "raw"):
+    for sub in MEDIA_DIRS:
         folder = s.data_dir / sub
         folder.mkdir(parents=True, exist_ok=True)
         app.mount(f"{MEDIA}/{sub}", StaticFiles(directory=folder), name=f"media-{sub}")
@@ -317,6 +320,11 @@ def create_app(
         from svs.ui import build_ui
 
         app = gr.mount_gradio_app(app, build_ui(service), path="/ui")
+
+        @app.get("/ui", include_in_schema=False)
+        def ui_root() -> RedirectResponse:
+            return RedirectResponse("/ui/")
+
     elif ui:  # light page (no Gradio): for small servers
 
         @app.get("/ui", include_in_schema=False)

@@ -203,6 +203,21 @@ def test_built_web_ui_takes_over_the_root(searcher, tmp_path):
         assert c.post("/search", json={"query": "red", "k": 1}).status_code == 200
 
 
+def test_ui_path_works_behind_the_web_ui(searcher, tmp_path):
+    """With web/dist mounted at "/", the bare "/ui" must still reach Gradio, not 404."""
+    pytest.importorskip("gradio")
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    (dist / "index.html").write_text("<!doctype html><title>svs</title>", encoding="utf-8")
+    searcher.settings.web_dir = dist
+
+    with TestClient(create_app(searcher=searcher)) as c:
+        assert c.get("/", follow_redirects=False).text.startswith("<!doctype html>")
+        assert c.get("/ui/").status_code == 200
+        assert c.get("/ui", follow_redirects=False).headers["location"] == "/ui/"
+        assert c.get("/ui").status_code == 200
+
+
 def test_ui_renders_cards(searcher):
     pytest.importorskip("gradio")
     from svs.api import SearchService
@@ -221,6 +236,40 @@ def test_without_source_video_clip_url_is_empty(searcher):
         [hit] = c.post("/search", json={"query": "green", "k": 1}).json()["results"]
     assert hit["clip_url"] == ""
     assert hit["thumbnail_url"].startswith("/media/frames/")
+
+
+def _one_video_index(data_dir, folder: str):
+    """A one-video index with the clip in `data_dir/folder`, the way ingest leaves it."""
+    s = Settings(
+        data_dir=data_dir,
+        segment_seconds=1.0,
+        frames_per_segment=2,
+        web_dir=None,
+        _env_file=None,
+    )
+    (s.data_dir / folder).mkdir(parents=True)
+    process_video(make_video(s.data_dir / folder / "a.mp4", seconds=3), s)
+    store = QdrantStore(QdrantClient(":memory:"), "test")
+    index_videos(s, ColorEmbedder(), store)
+    return Searcher(s, ColorEmbedder(), store)
+
+
+def test_clips_ingested_from_the_sample_folder_are_playable(tmp_path):
+    """`python -m svs.ingest data/sample` is the documented dev flow: its clips need a URL."""
+    searcher = _one_video_index(tmp_path / "data", "sample")
+    with TestClient(create_app(searcher=searcher, ui=False, mcp=False)) as c:
+        [hit] = c.post("/search", json={"query": "green", "k": 1}).json()["results"]
+        assert hit["clip_url"] == "/media/sample/a.mp4#t=1.00,2.00"
+        assert c.get(hit["clip_url"].split("#")[0]).status_code == 200
+
+
+def test_a_clip_outside_the_served_folders_has_no_url(tmp_path):
+    """Not served = not playable: the UI shows the thumbnail instead of a dead player."""
+    searcher = _one_video_index(tmp_path / "data", "elsewhere")
+    with TestClient(create_app(searcher=searcher, ui=False, mcp=False)) as c:
+        [hit] = c.post("/search", json={"query": "green", "k": 1}).json()["results"]
+        assert hit["clip_url"] == ""
+        assert c.get(hit["thumbnail_url"]).status_code == 200
 
 
 def test_rate_limit_is_429(searcher):

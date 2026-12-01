@@ -116,8 +116,11 @@ Short log: what was decided and why. Newest at the bottom.
   with HTTP Range requests (Starlette serves them). Why: no FFmpeg per request and no clip
   storage. If raw videos aren't hosted (deployment), the thumbnail still works and clips can come
   later.
-- **Only `data/frames` and `data/raw` are served**, never the whole data dir (`.env`, Qdrant
-  files, reports).
+- **Only `data/frames`, `data/raw` and `data/sample` are served** (`MEDIA_DIRS`), never the whole
+  data dir (`.env`, Qdrant files, reports). `sample` is on the list because ingesting
+  `data/sample` is the documented dev flow, and its clips were otherwise unplayable. A clip
+  outside these folders gets an empty `clip_url`, so the UI shows the thumbnail instead of a
+  player that 404s.
 - **Errors:** an empty query gives 422 (validation); a backend failure (Qdrant down) gives 503,
   not 500.
 - **Gradio telemetry off** (`GRADIO_ANALYTICS_ENABLED=False`).
