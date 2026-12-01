@@ -112,8 +112,8 @@ manifests and pushes chunks of 512 segments through the model in full batches. K
 separate means the GPU never waits on a decoder, and either stage can be re-run alone. Fault
 tolerance is part of the same design: a manifest is written last and atomically, so a crash costs
 the one video in flight, never the run, and re-running skips what is done. The speedup-against-cores
-chart belongs to A4 and is **not measured yet** — until it is, this is an architecture claim, not
-a result.
+chart (A4) is now measured on Apache Spark: 5.4× on 16 cores, 789× realtime, with Amdahl's
+ceiling fitted — see [`spark.md`](spark.md#measurements).
 
 **Vector index.** Nearest-neighbour search is the part that has to stay fast as the archive grows.
 Brute force in Python costs 141 ms per query; the same exact search on a Qdrant server costs

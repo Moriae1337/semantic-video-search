@@ -228,3 +228,32 @@ Short log: what was decided and why. Newest at the bottom.
 - **Keys by video id** (`videos/<video_id>.mp4`), not by file name: ids are what the index knows.
 - **No uploads on the deployed UI.** `/health` reports `uploads: false` without PyAV, and the UI
   hides the tab instead of failing with 503.
+
+## Spark pipeline (A4 / C4)
+
+- **Spark wraps the existing code, it doesn't replace it.** Decoding (`process_video`), CLIP
+  (`segments_to_points`) and Qdrant writes (`QdrantStore.upsert`) run unchanged inside Spark tasks
+  (`svs/spark/tasks.py`). The local process pool (`svs.ingest`) stays for quick dev runs; Spark
+  is the scalable path: the same job runs on `local[N]` or a cluster by changing `--master`.
+- **Partition functions, not per-row lambdas.** The CLIP model and the Qdrant client are created
+  once per partition (and the model cached per Python worker, `spark.python.worker.reuse`).
+- **~8 tasks per core in stage 1.** Video lengths vary 10x; with many small tasks Spark gives the
+  next one to whichever core frees up first (dynamic load balancing). Not one video per task:
+  each task costs ~70 ms of scheduling, which on 200 short clips was half the run (measured).
+- **Parquet lake between stages** (`data/lake/videos`, `data/lake/vectors`). Each stage can be
+  re-run alone: a new model re-embeds from the lake without decoding a single video again.
+  Segments stay nested in the video row (one write per video); `explode` flattens them.
+- **Failures are data.** A broken video becomes a row with `ok=false` and the error instead of an
+  exception: Spark would retry the task and then fail the whole stage for one bad file.
+- **Exact kNN as MapReduce.** Map: each partition scores its vectors against all queries (one
+  matrix product per block) and keeps a local top-K; `reduceByKey` merges top-K lists (combiner
+  inside partitions, then a shuffle of only partitions x queries x K pairs). This is the ground
+  truth for HNSW recall at sizes where one machine's RAM wouldn't hold the vectors.
+- **Structured Streaming with a folder source**, not Kafka: new files in an inbox are the stream;
+  the checkpoint gives exactly-once per file. `foreachBatch` reuses the batch jobs unchanged.
+- **Qdrant writes:** a server/cloud accepts parallel upserts from all partitions; the embedded
+  local mode is a single process with a file lock, so then the driver writes alone.
+- **Linux/WSL only.** Spark's local file I/O on native Windows needs Hadoop's `winutils.exe`,
+  which only exists as third-party builds. `scripts/setup_spark.sh` sets up WSL; CI runs the
+  Spark tests on Ubuntu with Java 17.
+

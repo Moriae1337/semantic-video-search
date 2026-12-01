@@ -246,7 +246,7 @@ svg.diagram text { font-family: inherit; }
 </style>
 </head>
 <body>
-<!-- 1 ------------------------------------------------------------------ -->
+<!-- 1 ----------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <h1>Find the moment,<br />not the file</h1>
@@ -258,7 +258,7 @@ svg.diagram text { font-family: inherit; }
   </div>
 </section>
 
-<!-- 2 ------------------------------------------------------------------ -->
+<!-- 2 ----------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <span class="stage">1 · Problem statement</span>
@@ -282,7 +282,7 @@ svg.diagram text { font-family: inherit; }
   </div>
 </section>
 
-<!-- 3 ------------------------------------------------------------------ -->
+<!-- 3 ----------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <span class="stage">1 · Who it is for</span>
@@ -308,7 +308,7 @@ svg.diagram text { font-family: inherit; }
   </div>
 </section>
 
-<!-- 4 ------------------------------------------------------------------ -->
+<!-- 4 ----------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <span class="stage">2 · Existing solutions</span>
@@ -343,7 +343,7 @@ svg.diagram text { font-family: inherit; }
   </div>
 </section>
 
-<!-- 5 ------------------------------------------------------------------ -->
+<!-- 5 ----------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <span class="stage">2 · Conclusions from the review</span>
@@ -381,7 +381,7 @@ svg.diagram text { font-family: inherit; }
   </div>
 </section>
 
-<!-- 6 ------------------------------------------------------------------ -->
+<!-- 6 ----------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <span class="stage">3 · Dataset</span>
@@ -410,7 +410,7 @@ svg.diagram text { font-family: inherit; }
     </div>
   </div>
 </section>
-<!-- 7 ------------------------------------------------------------------ -->
+<!-- 7 ----------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <span class="stage">3 · The big data aspect</span>
@@ -424,19 +424,192 @@ svg.diagram text { font-family: inherit; }
         fields, not even a reliable duration until you decode. The pipeline <em>manufactures</em>
         the structure it then searches.</p></div>
       <div class="card"><h3>Parallelism</h3><div class="stat"
-        style="font-size:clamp(20px,2.4vw,32px)">713× realtime</div><p class="muted">7.21 h of
-        video cut in 36 s on 8 CPU workers. Decoding is CPU-bound, embedding is GPU-bound — split
-        on purpose, so the GPU never waits.</p></div>
+        style="font-size:clamp(20px,2.4vw,32px)">789× realtime</div><p class="muted">8.1 h of
+        video decoded in 37 s on 16 Spark cores. Decoding is CPU-bound, embedding is GPU-bound —
+        separate Spark stages, so the GPU never waits.</p></div>
       <div class="card"><h3>Vector index</h3><div class="stat"
         style="font-size:clamp(20px,2.4vw,32px)">36 ms p50</div><p class="muted">HNSW on Qdrant
         Cloud, network round trip included, returning 92.5 % of the exact top-10.</p></div>
     </div>
     <p class="footnote">Fault tolerance is part of the same design: the manifest is written last
-      and atomically, so a crash costs the one video in flight, and a re-run skips what is done.</p>
+      and atomically, so a crash costs the one video in flight, and a re-run skips what is done.
+      The next two slides are how it runs: Apache Spark, and what 16 cores buy.</p>
   </div>
 </section>
 
-<!-- 8 ------------------------------------------------------------------ -->
+<!-- 8 ----------------------------------------------------------------- -->
+<section class="slide">
+  <div class="inner">
+    <span class="stage">3 · The big data aspect · Apache Spark</span>
+    <h2>The pipeline is a Spark job over a Parquet lake</h2>
+    <svg class="diagram" viewBox="0 0 1100 410" role="img"
+      aria-label="Spark batch pipeline from video files to Qdrant, a streaming entry for new files, and Spark SQL and exact kNN reading the lake">
+      <defs>
+        <marker id="sp-a" markerWidth="9" markerHeight="9" refX="7" refY="3.2" orient="auto">
+          <path d="M0,0 L7,3.2 L0,6.4 z" fill="currentColor" />
+        </marker>
+        <style>
+          .box { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.4; rx: 12; }
+          .box--accent { stroke: var(--accent); }
+          .box--good { stroke: var(--good); }
+          .t { fill: var(--ink); font-size: 15px; font-weight: 600; }
+          .s { fill: var(--muted); font-size: 12.5px; font-weight: 500; }
+          .lane { fill: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; }
+          .arrow { stroke: var(--muted); stroke-width: 1.6; fill: none; color: var(--muted); }
+          .arrow--dash { stroke-dasharray: 5 5; }
+        </style>
+      </defs>
+
+      <text class="lane" x="0" y="18">BATCH · SPARK LOCAL[16]</text>
+      <rect class="box" x="0" y="34" width="160" height="80" />
+      <text class="t" x="14" y="62">Video files</text>
+      <text class="s" x="14" y="83">10,000 mp4 · 41 h</text>
+      <text class="s" x="14" y="100">read by path</text>
+
+      <path class="arrow" d="M164,74 L182,74" marker-end="url(#sp-a)" />
+      <rect class="box box--accent" x="188" y="34" width="160" height="80" />
+      <text class="t" x="202" y="62">map · decode</text>
+      <text class="s" x="202" y="83">mapPartitions, CPU</text>
+      <text class="s" x="202" y="100">8 tasks per core</text>
+
+      <path class="arrow" d="M352,74 L370,74" marker-end="url(#sp-a)" />
+      <rect class="box" x="376" y="34" width="160" height="80" />
+      <text class="t" x="390" y="62">lake/videos</text>
+      <text class="s" x="390" y="83">Parquet, nested</text>
+      <text class="s" x="390" y="100">segments + frames</text>
+
+      <path class="arrow" d="M540,74 L558,74" marker-end="url(#sp-a)" />
+      <rect class="box box--accent" x="564" y="34" width="160" height="80" />
+      <text class="t" x="578" y="62">map · CLIP</text>
+      <text class="s" x="578" y="83">explode → embed</text>
+      <text class="s" x="578" y="100">GPU, 2 partitions</text>
+
+      <path class="arrow" d="M728,74 L746,74" marker-end="url(#sp-a)" />
+      <rect class="box" x="752" y="34" width="160" height="80" />
+      <text class="t" x="766" y="62">lake/vectors</text>
+      <text class="s" x="766" y="83">Parquet</text>
+      <text class="s" x="766" y="100">29,234 × 512</text>
+
+      <path class="arrow" d="M916,74 L934,74" marker-end="url(#sp-a)" />
+      <rect class="box box--good" x="940" y="34" width="160" height="80" />
+      <text class="t" x="954" y="62">sink · Qdrant</text>
+      <text class="s" x="954" y="83">parallel upsert</text>
+      <text class="s" x="954" y="100">HNSW index</text>
+
+      <text class="lane" x="0" y="164">STREAMING · NEW FILES</text>
+      <rect class="box" x="0" y="180" width="160" height="80" />
+      <text class="t" x="14" y="208">inbox/</text>
+      <text class="s" x="14" y="229">drop an mp4</text>
+      <text class="s" x="14" y="246">at any time</text>
+      <path class="arrow" d="M164,220 L182,220" marker-end="url(#sp-a)" />
+      <rect class="box box--accent" x="188" y="180" width="160" height="80" />
+      <text class="t" x="202" y="208">Structured</text>
+      <text class="t" x="202" y="226">Streaming</text>
+      <text class="s" x="202" y="246">checkpoint, once</text>
+      <path class="arrow" d="M268,176 L268,120" marker-end="url(#sp-a)" />
+      <text class="s" x="278" y="152">same map stages,</text>
+      <text class="s" x="278" y="168">per micro-batch</text>
+
+      <text class="lane" x="0" y="310">ANALYTICS · OVER THE LAKE</text>
+      <path class="arrow" d="M456,118 L456,320" marker-end="url(#sp-a)" />
+      <rect class="box" x="376" y="326" width="300" height="80" />
+      <text class="t" x="390" y="354">Spark SQL</text>
+      <text class="s" x="390" y="375">views over Parquet: by category,</text>
+      <text class="s" x="390" y="392">duration, resolution, split</text>
+
+      <path class="arrow" d="M832,118 L832,320" marker-end="url(#sp-a)" />
+      <path class="arrow arrow--dash" d="M1020,118 L1020,320" marker-end="url(#sp-a)" />
+      <rect class="box" x="752" y="326" width="348" height="80" />
+      <text class="t" x="766" y="354">Exact kNN · MapReduce</text>
+      <text class="s" x="766" y="375">local top-K per partition → reduceByKey</text>
+      <text class="s" x="766" y="392">ground truth for the HNSW recall</text>
+    </svg>
+    <p class="footnote">The lake is the contract between stages: decoding can be re-run without
+      the GPU, the GPU stage without decoding, and SQL and kNN read the same files. A failed video
+      becomes a row with <code>ok = false</code>, never a failed job.</p>
+  </div>
+</section>
+
+<!-- 9 ----------------------------------------------------------------- -->
+<section class="slide">
+  <div class="inner">
+    <span class="stage">3 · The big data aspect · scaling</span>
+    <h2>16 cores: from 147× to 789× realtime</h2>
+    <svg class="diagram" style="max-height:40vh" viewBox="0 0 1100 400" role="img" aria-label="× faster than realtime">
+    <style>
+        .ax { stroke: var(--line-strong); stroke-width: 1.2; }
+        .grid { stroke: var(--line); stroke-width: 1; }
+        .lbl { fill: var(--muted); font-size: 13px; font-weight: 500; }
+        .ttl { fill: var(--ink); font-size: 14px; font-weight: 600; }
+        .val { fill: var(--ink); font-size: 13px; font-weight: 600; }
+      </style>
+    <line class="grid" x1="80" x2="740" y1="340.0" y2="340.0"/>
+    <text class="lbl" x="68" y="344.0" text-anchor="end">0×</text>
+    <line class="grid" x1="80" x2="740" y1="276.0" y2="276.0"/>
+    <text class="lbl" x="68" y="280.0" text-anchor="end">200×</text>
+    <line class="grid" x1="80" x2="740" y1="212.0" y2="212.0"/>
+    <text class="lbl" x="68" y="216.0" text-anchor="end">400×</text>
+    <line class="grid" x1="80" x2="740" y1="148.0" y2="148.0"/>
+    <text class="lbl" x="68" y="152.0" text-anchor="end">600×</text>
+    <line class="grid" x1="80" x2="740" y1="84.0" y2="84.0"/>
+    <text class="lbl" x="68" y="88.0" text-anchor="end">800×</text>
+    <line class="grid" x1="80" x2="740" y1="20.0" y2="20.0"/>
+    <text class="lbl" x="68" y="24.0" text-anchor="end">1000×</text>
+    <text class="lbl" x="80.0" y="362" text-anchor="middle">1</text>
+    <text class="lbl" x="245.0" y="362" text-anchor="middle">2</text>
+    <text class="lbl" x="410.0" y="362" text-anchor="middle">4</text>
+    <text class="lbl" x="575.0" y="362" text-anchor="middle">8</text>
+    <text class="lbl" x="740.0" y="362" text-anchor="middle">16</text>
+    <line class="ax" x1="80" x2="740" y1="340.0" y2="340.0"/>
+    <text class="lbl" x="410.0" y="388" text-anchor="middle">cores (Spark local mode)</text>
+    <text class="lbl" x="80" y="16">× faster than realtime</text>
+    <polyline points="80.0,293.1 245.0,246.2 410.0,152.5 537.2,20.0" fill="none" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="3 6"/>
+    <line x1="810" x2="844" y1="30" y2="30" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="3 6"/>
+    <text class="lbl" x="854" y="34">ideal (linear)</text>
+    <polyline points="80.0,295.6 245.0,242.7 410.0,209.2 575.0,188.8 740.0,155.6" fill="none" stroke="var(--warn)" stroke-width="2.6" stroke-dasharray="6 5"/>
+    <circle cx="80.0" cy="295.6" r="4.5" fill="var(--warn)"/>
+    <circle cx="245.0" cy="242.7" r="4.5" fill="var(--warn)"/>
+    <circle cx="410.0" cy="209.2" r="4.5" fill="var(--warn)"/>
+    <circle cx="575.0" cy="188.8" r="4.5" fill="var(--warn)"/>
+    <circle cx="740.0" cy="155.6" r="4.5" fill="var(--warn)"/>
+    <text class="val" x="750.0" y="160.6">576×</text>
+    <line x1="810" x2="844" y1="60" y2="60" stroke="var(--warn)" stroke-width="2.6" stroke-dasharray="6 5"/>
+    <text class="lbl" x="854" y="64">videos on C: (WSL 9P disk)</text>
+    <polyline points="80.0,261.3 245.0,242.1 410.0,203.7 575.0,167.0 740.0,140.5" fill="none" stroke="var(--accent)" stroke-width="2.6"/>
+    <circle cx="80.0" cy="261.3" r="4.5" fill="var(--accent)"/>
+    <circle cx="245.0" cy="242.1" r="4.5" fill="var(--accent)"/>
+    <circle cx="410.0" cy="203.7" r="4.5" fill="var(--accent)"/>
+    <circle cx="575.0" cy="167.0" r="4.5" fill="var(--accent)"/>
+    <circle cx="740.0" cy="140.5" r="4.5" fill="var(--accent)"/>
+    <text class="val" x="750.0" y="145.5">623×</text>
+    <line x1="810" x2="844" y1="90" y2="90" stroke="var(--accent)" stroke-width="2.6"/>
+    <text class="lbl" x="854" y="94">videos on the Linux disk</text>
+    <polyline points="80.0,293.1 245.0,257.5 410.0,204.5 575.0,140.7 740.0,87.6" fill="none" stroke="var(--good)" stroke-width="2.6"/>
+    <circle cx="80.0" cy="293.1" r="4.5" fill="var(--good)"/>
+    <circle cx="245.0" cy="257.5" r="4.5" fill="var(--good)"/>
+    <circle cx="410.0" cy="204.5" r="4.5" fill="var(--good)"/>
+    <circle cx="575.0" cy="140.7" r="4.5" fill="var(--good)"/>
+    <circle cx="740.0" cy="87.6" r="4.5" fill="var(--good)"/>
+    <text class="val" x="750.0" y="92.6">789×</text>
+    <line x1="810" x2="844" y1="120" y2="120" stroke="var(--good)" stroke-width="2.6"/>
+    <text class="lbl" x="854" y="124">Linux disk, 1 decoder thread per task</text>
+    </svg>
+    <div class="grid grid--3" style="margin-top:14px">
+      <div class="card card--flat"><h3>Data next to compute</h3><p class="muted">The same 2,000
+        videos read from C: through the WSL bridge: one core runs 1.8× slower than from the
+        Linux disk. Move the work to the data, not the other way round.</p></div>
+      <div class="card card--flat"><h3>One thread per task</h3><p class="muted">FFmpeg's own
+        threads make one core look fast, then fight Spark for the cores. One decoder thread per
+        task: 5.4× on 16 cores, 37 s for 8.1 h of video.</p></div>
+      <div class="card card--flat"><h3>Amdahl, measured</h3><p class="muted">Fit: 87 % of the
+        run is parallel, so the ceiling is 7.7×. Spark is within 2 % of a plain process pool from
+        2 cores up — the framework costs nothing here.</p></div>
+    </div>
+  </div>
+</section>
+
+
+<!-- 10 ---------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <span class="stage">4 · Methods and models</span>
@@ -467,7 +640,7 @@ svg.diagram text { font-family: inherit; }
   </div>
 </section>
 
-<!-- 9 ------------------------------------------------------------------ -->
+<!-- 11 ---------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <span class="stage">Architecture</span>
@@ -544,7 +717,7 @@ svg.diagram text { font-family: inherit; }
   </div>
 </section>
 
-<!-- 10 ----------------------------------------------------------------- -->
+<!-- 12 ---------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <span class="stage">5 · Solution</span>
@@ -565,7 +738,7 @@ svg.diagram text { font-family: inherit; }
       happens once, on our machines.</p>
   </div>
 </section>
-<!-- 11 ----------------------------------------------------------------- -->
+<!-- 13 ---------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <span class="stage">Results · quality</span>
@@ -601,18 +774,18 @@ svg.diagram text { font-family: inherit; }
   </div>
 </section>
 
-<!-- 12 ----------------------------------------------------------------- -->
+<!-- 14 ---------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <span class="stage">Results · speed and scale</span>
     <h2>Where the time goes</h2>
     <div class="grid grid--3" style="margin-bottom:20px">
-      <div class="card"><h3>Ingestion</h3><div class="stat">713×</div>
-        <p class="muted">realtime — 7.21 h of video cut into segments, frames and thumbnails in
-          36.4 s on 8 CPU workers (laptop).</p></div>
-      <div class="card"><h3>Embedding</h3><div class="stat">77 f/s</div>
-        <p class="muted">frames per second on a laptop CPU; the GPU machine is where the full
-          10,000-clip index is built.</p></div>
+      <div class="card"><h3>Ingestion</h3><div class="stat">799×</div>
+        <p class="muted">realtime — all 10,000 clips (41.3 h) cut into segments, frames and
+          thumbnails in 186 s on 16 Spark cores (laptop), with zero failed videos.</p></div>
+      <div class="card"><h3>Embedding</h3><div class="stat">370 f/s</div>
+        <p class="muted">frames per second on a laptop GPU, as a Spark stage: 116,936 frames into
+          29,234 vectors in 316 s (77 f/s on CPU).</p></div>
       <div class="card"><h3>Search</h3><div class="stat">36 ms</div>
         <p class="muted">p50 on Qdrant Cloud over 29,234 points, measured from a laptop — the
           network round trip is most of it.</p></div>
@@ -621,22 +794,55 @@ svg.diagram text { font-family: inherit; }
       <thead><tr><th>Search backend</th><th class="num">p50</th><th class="num">p95</th>
         <th class="num">R@1</th><th>Note</th></tr></thead>
       <tbody>
-        <tr><td>HNSW (Qdrant Cloud)</td><td class="num">36.4 ms</td><td class="num">40.3 ms</td>
+        <tr><td>HNSW (Qdrant Cloud)</td><td class="num">36.4&nbsp;ms</td><td class="num">40.3&nbsp;ms</td>
           <td class="num">15.3</td><td>returns 92.5 % of the exact top-10</td></tr>
-        <tr><td>Exact (Qdrant Cloud)</td><td class="num">41.0 ms</td><td class="num">44.9 ms</td>
+        <tr><td>Exact (Qdrant Cloud)</td><td class="num">41.0&nbsp;ms</td><td class="num">44.9&nbsp;ms</td>
           <td class="num">16.0</td><td>the 0.7 R@1 that HNSW costs</td></tr>
-        <tr><td>Local mode, Python brute force</td><td class="num">141 ms</td><td class="num">—</td>
+        <tr><td>Local mode, Python brute force</td><td class="num">141&nbsp;ms</td><td class="num">—</td>
           <td class="num">16.0</td><td>the server beats it 3.5× with the network included</td></tr>
       </tbody>
     </table>
     <p class="footnote">Honest reading: at 29k points the network dominates and HNSW is winning
-      by 5 ms. The approximate index is insurance for the scale the design claims — the curve on
-      millions of vectors is the one benchmark we still owe (C4), as is the speedup-against-cores
-      chart (A4).</p>
+      by 5 ms. The approximate index is insurance for the scale the design claims; the next slide
+      grows the gallery with Spark, and latency on millions of quantized vectors is still ahead
+      (C4).</p>
   </div>
 </section>
 
-<!-- 13 ----------------------------------------------------------------- -->
+<!-- 15 ---------------------------------------------------------------- -->
+<section class="slide">
+  <div class="inner">
+    <span class="stage">Results · exact search at scale</span>
+    <h2>Exact kNN as MapReduce, to check the index</h2>
+    <div class="grid grid--2" style="grid-template-columns:1fr 1.3fr">
+      <div>
+        <ul>
+          <li><strong>Map:</strong> every partition scores its vectors against all queries in one
+            matrix multiply and keeps a local top-10 per query.</li>
+          <li><strong>Reduce:</strong> <code>reduceByKey</code> merges the local lists into the
+            global top-10, combining map-side so only 10 hits per query cross the shuffle.</li>
+          <li><strong>Why:</strong> it is the ground truth that HNSW recall is measured against,
+            and it scales out by adding partitions, not by building an index.</li>
+        </ul>
+      </div>
+      <table>
+        <thead><tr><th>Gallery</th><th class="num">Vectors</th><th class="num">Per query</th>
+          <th>Note</th></tr></thead>
+        <tbody>
+          <tr><td>MSR-VTT, real</td><td class="num">29,234</td><td class="num">7.00&nbsp;ms</td><td>Spark exact, batch of 500</td></tr>
+          <tr class="is-ours"><td>× 31, perturbed copies</td><td class="num">906,254</td><td class="num">418.9&nbsp;ms</td><td>Spark exact, batch of 100</td></tr>
+          <tr><td>Qdrant local, exact</td><td class="num">29,234</td><td class="num">65.6&nbsp;ms</td><td>one query at a time; same top-10 as Spark on all 500</td></tr>
+          <tr><td>HNSW, Qdrant Cloud</td><td class="num">29,234</td><td class="num">36.4&nbsp;ms</td><td>one query, network included; 92.5 % of exact top-10</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="footnote">Different jobs: Spark answers 500 queries in one batch (throughput, the
+      ms are amortised), HNSW answers one query at a time (latency). The ×31 gallery is the
+      real vectors plus perturbed copies — synthetic, but the arithmetic is the same.</p>
+  </div>
+</section>
+
+<!-- 16 ---------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <span class="stage">Results · what fails</span>
@@ -660,7 +866,7 @@ svg.diagram text { font-family: inherit; }
   </div>
 </section>
 
-<!-- 14 ----------------------------------------------------------------- -->
+<!-- 17 ---------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <span class="stage">Demo</span>
@@ -671,7 +877,7 @@ svg.diagram text { font-family: inherit; }
   </div>
 </section>
 
-<!-- 15 ----------------------------------------------------------------- -->
+<!-- 18 ---------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <span class="stage">Conclusions</span>
@@ -686,15 +892,17 @@ svg.diagram text { font-family: inherit; }
             product returns.</li>
           <li><strong>Generic components beat vertical products.</strong> Marqo archived its
             open-source engine mid-project; <code>open_clip</code> and Qdrant did not.</li>
-          <li><strong>The big data part is real:</strong> unstructured input, a pipeline that
-            manufactures structure, CPU parallelism, and an approximate index.</li>
+          <li><strong>The big data part is real:</strong> a Spark pipeline that manufactures
+            structure from unstructured video into a Parquet lake, streaming for new files,
+            5.4× on 16 cores, and exact kNN as MapReduce to check the approximate index.</li>
         </ul>
       </div>
       <div class="card">
         <h3>What we would do next, in order</h3>
         <ul>
           <li>Audio: Whisper transcripts as a second index, fused at query time.</li>
-          <li>The two benchmarks we owe: cores vs speedup (A4), latency vs index size (C4).</li>
+          <li>Millions of vectors with quantization (C4), and the same Spark job on a real
+            cluster instead of one machine.</li>
           <li>A video-native encoder behind the same seam, for motion queries.</li>
           <li>Scene-based segmentation instead of fixed 5 s.</li>
         </ul>
@@ -703,7 +911,7 @@ svg.diagram text { font-family: inherit; }
   </div>
 </section>
 
-<!-- 16 ----------------------------------------------------------------- -->
+<!-- 19 ---------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <h1>Thank you</h1>

@@ -1,0 +1,2 @@
+# shell scripts run in Linux/WSL: never CRLF
+*.sh text eol=lf

@@ -256,7 +256,7 @@ svg.diagram text { font-family: inherit; }
 </style>
 </head>
 <body>
-<!-- 1 ------------------------------------------------------------------ -->
+<!-- 1 ----------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <h1>Знайти момент,<br />а не файл</h1>
@@ -268,7 +268,7 @@ svg.diagram text { font-family: inherit; }
   </div>
 </section>
 
-<!-- 2 ------------------------------------------------------------------ -->
+<!-- 2 ----------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <span class="stage">1 · Постановка задачі</span>
@@ -292,7 +292,7 @@ svg.diagram text { font-family: inherit; }
   </div>
 </section>
 
-<!-- 3 ------------------------------------------------------------------ -->
+<!-- 3 ----------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <span class="stage">1 · Для кого це</span>
@@ -318,7 +318,7 @@ svg.diagram text { font-family: inherit; }
   </div>
 </section>
 
-<!-- 4 ------------------------------------------------------------------ -->
+<!-- 4 ----------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <span class="stage">2 · Огляд наявних рішень</span>
@@ -353,7 +353,7 @@ svg.diagram text { font-family: inherit; }
   </div>
 </section>
 
-<!-- 5 ------------------------------------------------------------------ -->
+<!-- 5 ----------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <span class="stage">2 · Висновки з огляду</span>
@@ -392,7 +392,7 @@ svg.diagram text { font-family: inherit; }
   </div>
 </section>
 
-<!-- 6 ------------------------------------------------------------------ -->
+<!-- 6 ----------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <span class="stage">3 · Датасет</span>
@@ -422,7 +422,7 @@ svg.diagram text { font-family: inherit; }
   </div>
 </section>
 
-<!-- 7 ------------------------------------------------------------------ -->
+<!-- 7 ----------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <span class="stage">3 · Big data аспект</span>
@@ -437,19 +437,192 @@ svg.diagram text { font-family: inherit; }
         полів — навіть тривалості не дізнатись, поки не декодуєш. Конвеєр <em>створює</em>
         структуру, яку потім шукає.</p></div>
       <div class="card"><h3>Паралелізм</h3><div class="stat"
-        style="font-size:clamp(20px,2.4vw,32px)">713× realtime</div><p class="muted">7.21 год
-        відео нарізано за 36 с на 8 CPU-воркерах. Декодування впирається в CPU, ембедінги — в GPU,
-        тому етапи навмисно розділені.</p></div>
+        style="font-size:clamp(20px,2.4vw,32px)">789× realtime</div><p class="muted">8.1 год
+        відео декодовано за 37 с на 16 ядрах Spark. Декодування впирається в CPU, ембедінги — в
+        GPU, тому це окремі етапи Spark, і GPU не чекає.</p></div>
       <div class="card"><h3>Векторний індекс</h3><div class="stat"
         style="font-size:clamp(20px,2.4vw,32px)">36 мс p50</div><p class="muted">HNSW у Qdrant
         Cloud, разом із мережею, повертає 92.5 % того, що дав би точний пошук.</p></div>
     </div>
     <p class="footnote">Стійкість до збоїв — частина того самого дизайну: маніфест пишеться
-      останнім і атомарно, тож падіння коштує одного відео в роботі, а не всього запуску.</p>
+      останнім і атомарно, тож падіння коштує одного відео в роботі, а не всього запуску.
+      Наступні два слайди — як це працює: Apache Spark і що дають 16 ядер.</p>
   </div>
 </section>
 
-<!-- 8 ------------------------------------------------------------------ -->
+<!-- 8 ----------------------------------------------------------------- -->
+<section class="slide">
+  <div class="inner">
+    <span class="stage">3 · Big data аспект · Apache Spark</span>
+    <h2>Конвеєр — це Spark-job над Parquet-озером</h2>
+    <svg class="diagram" viewBox="0 0 1100 410" role="img"
+      aria-label="Пакетний конвеєр Spark від відеофайлів до Qdrant, потоковий вхід для нових файлів, Spark SQL і точний kNN над озером">
+      <defs>
+        <marker id="sp-a" markerWidth="9" markerHeight="9" refX="7" refY="3.2" orient="auto">
+          <path d="M0,0 L7,3.2 L0,6.4 z" fill="currentColor" />
+        </marker>
+        <style>
+          .box { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.4; rx: 12; }
+          .box--accent { stroke: var(--accent); }
+          .box--good { stroke: var(--good); }
+          .t { fill: var(--ink); font-size: 15px; font-weight: 600; }
+          .s { fill: var(--muted); font-size: 12.5px; font-weight: 500; }
+          .lane { fill: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; }
+          .arrow { stroke: var(--muted); stroke-width: 1.6; fill: none; color: var(--muted); }
+          .arrow--dash { stroke-dasharray: 5 5; }
+        </style>
+      </defs>
+
+      <text class="lane" x="0" y="18">ПАКЕТНО · SPARK LOCAL[16]</text>
+      <rect class="box" x="0" y="34" width="160" height="80" />
+      <text class="t" x="14" y="62">Відеофайли</text>
+      <text class="s" x="14" y="83">10 000 mp4 · 41 год</text>
+      <text class="s" x="14" y="100">читаються за шляхом</text>
+
+      <path class="arrow" d="M164,74 L182,74" marker-end="url(#sp-a)" />
+      <rect class="box box--accent" x="188" y="34" width="160" height="80" />
+      <text class="t" x="202" y="62">декодування</text>
+      <text class="s" x="202" y="83">map по партиціях, CPU</text>
+      <text class="s" x="202" y="100">8 задач на ядро</text>
+
+      <path class="arrow" d="M352,74 L370,74" marker-end="url(#sp-a)" />
+      <rect class="box" x="376" y="34" width="160" height="80" />
+      <text class="t" x="390" y="62">lake/videos</text>
+      <text class="s" x="390" y="83">Parquet, вкладено</text>
+      <text class="s" x="390" y="100">сегменти + кадри</text>
+
+      <path class="arrow" d="M540,74 L558,74" marker-end="url(#sp-a)" />
+      <rect class="box box--accent" x="564" y="34" width="160" height="80" />
+      <text class="t" x="578" y="62">map · CLIP</text>
+      <text class="s" x="578" y="83">explode → вектор</text>
+      <text class="s" x="578" y="100">GPU, 2 партиції</text>
+
+      <path class="arrow" d="M728,74 L746,74" marker-end="url(#sp-a)" />
+      <rect class="box" x="752" y="34" width="160" height="80" />
+      <text class="t" x="766" y="62">lake/vectors</text>
+      <text class="s" x="766" y="83">Parquet</text>
+      <text class="s" x="766" y="100">29 234 × 512</text>
+
+      <path class="arrow" d="M916,74 L934,74" marker-end="url(#sp-a)" />
+      <rect class="box box--good" x="940" y="34" width="160" height="80" />
+      <text class="t" x="954" y="62">sink · Qdrant</text>
+      <text class="s" x="954" y="83">паралельний upsert</text>
+      <text class="s" x="954" y="100">індекс HNSW</text>
+
+      <text class="lane" x="0" y="164">ПОТОКОВО · НОВІ ФАЙЛИ</text>
+      <rect class="box" x="0" y="180" width="160" height="80" />
+      <text class="t" x="14" y="208">inbox/</text>
+      <text class="s" x="14" y="229">кинь mp4</text>
+      <text class="s" x="14" y="246">будь-коли</text>
+      <path class="arrow" d="M164,220 L182,220" marker-end="url(#sp-a)" />
+      <rect class="box box--accent" x="188" y="180" width="160" height="80" />
+      <text class="t" x="202" y="208">Structured</text>
+      <text class="t" x="202" y="226">Streaming</text>
+      <text class="s" x="202" y="246">checkpoint, once</text>
+      <path class="arrow" d="M268,176 L268,120" marker-end="url(#sp-a)" />
+      <text class="s" x="278" y="152">ті самі map-етапи,</text>
+      <text class="s" x="278" y="168">на кожен мікробатч</text>
+
+      <text class="lane" x="0" y="310">АНАЛІТИКА · НАД ОЗЕРОМ</text>
+      <path class="arrow" d="M456,118 L456,320" marker-end="url(#sp-a)" />
+      <rect class="box" x="376" y="326" width="300" height="80" />
+      <text class="t" x="390" y="354">Spark SQL</text>
+      <text class="s" x="390" y="375">view над Parquet: за категорією,</text>
+      <text class="s" x="390" y="392">тривалістю, роздільністю, сплітом</text>
+
+      <path class="arrow" d="M832,118 L832,320" marker-end="url(#sp-a)" />
+      <path class="arrow arrow--dash" d="M1020,118 L1020,320" marker-end="url(#sp-a)" />
+      <rect class="box" x="752" y="326" width="348" height="80" />
+      <text class="t" x="766" y="354">Точний kNN · MapReduce</text>
+      <text class="s" x="766" y="375">локальний top-K у партиції → reduceByKey</text>
+      <text class="s" x="766" y="392">еталон для recall індексу HNSW</text>
+    </svg>
+    <p class="footnote">Озеро — контракт між етапами: декодування можна перезапустити без GPU,
+      етап GPU — без декодування, а SQL і kNN читають ті самі файли. Зламане відео стає рядком з
+      <code>ok = false</code>, а не падінням усього job.</p>
+  </div>
+</section>
+
+<!-- 9 ----------------------------------------------------------------- -->
+<section class="slide">
+  <div class="inner">
+    <span class="stage">3 · Big data аспект · масштабування</span>
+    <h2>16 ядер: від 147× до 789× realtime</h2>
+    <svg class="diagram" style="max-height:40vh" viewBox="0 0 1100 400" role="img" aria-label="× швидше за реальний час">
+    <style>
+        .ax { stroke: var(--line-strong); stroke-width: 1.2; }
+        .grid { stroke: var(--line); stroke-width: 1; }
+        .lbl { fill: var(--muted); font-size: 13px; font-weight: 500; }
+        .ttl { fill: var(--ink); font-size: 14px; font-weight: 600; }
+        .val { fill: var(--ink); font-size: 13px; font-weight: 600; }
+      </style>
+    <line class="grid" x1="80" x2="740" y1="340.0" y2="340.0"/>
+    <text class="lbl" x="68" y="344.0" text-anchor="end">0×</text>
+    <line class="grid" x1="80" x2="740" y1="276.0" y2="276.0"/>
+    <text class="lbl" x="68" y="280.0" text-anchor="end">200×</text>
+    <line class="grid" x1="80" x2="740" y1="212.0" y2="212.0"/>
+    <text class="lbl" x="68" y="216.0" text-anchor="end">400×</text>
+    <line class="grid" x1="80" x2="740" y1="148.0" y2="148.0"/>
+    <text class="lbl" x="68" y="152.0" text-anchor="end">600×</text>
+    <line class="grid" x1="80" x2="740" y1="84.0" y2="84.0"/>
+    <text class="lbl" x="68" y="88.0" text-anchor="end">800×</text>
+    <line class="grid" x1="80" x2="740" y1="20.0" y2="20.0"/>
+    <text class="lbl" x="68" y="24.0" text-anchor="end">1000×</text>
+    <text class="lbl" x="80.0" y="362" text-anchor="middle">1</text>
+    <text class="lbl" x="245.0" y="362" text-anchor="middle">2</text>
+    <text class="lbl" x="410.0" y="362" text-anchor="middle">4</text>
+    <text class="lbl" x="575.0" y="362" text-anchor="middle">8</text>
+    <text class="lbl" x="740.0" y="362" text-anchor="middle">16</text>
+    <line class="ax" x1="80" x2="740" y1="340.0" y2="340.0"/>
+    <text class="lbl" x="410.0" y="388" text-anchor="middle">ядра (Spark, local mode)</text>
+    <text class="lbl" x="80" y="16">× швидше за реальний час</text>
+    <polyline points="80.0,293.1 245.0,246.2 410.0,152.5 537.2,20.0" fill="none" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="3 6"/>
+    <line x1="810" x2="844" y1="30" y2="30" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="3 6"/>
+    <text class="lbl" x="854" y="34">ідеал (лінійне)</text>
+    <polyline points="80.0,295.6 245.0,242.7 410.0,209.2 575.0,188.8 740.0,155.6" fill="none" stroke="var(--warn)" stroke-width="2.6" stroke-dasharray="6 5"/>
+    <circle cx="80.0" cy="295.6" r="4.5" fill="var(--warn)"/>
+    <circle cx="245.0" cy="242.7" r="4.5" fill="var(--warn)"/>
+    <circle cx="410.0" cy="209.2" r="4.5" fill="var(--warn)"/>
+    <circle cx="575.0" cy="188.8" r="4.5" fill="var(--warn)"/>
+    <circle cx="740.0" cy="155.6" r="4.5" fill="var(--warn)"/>
+    <text class="val" x="750.0" y="160.6">576×</text>
+    <line x1="810" x2="844" y1="60" y2="60" stroke="var(--warn)" stroke-width="2.6" stroke-dasharray="6 5"/>
+    <text class="lbl" x="854" y="64">відео на C: (диск WSL через 9P)</text>
+    <polyline points="80.0,261.3 245.0,242.1 410.0,203.7 575.0,167.0 740.0,140.5" fill="none" stroke="var(--accent)" stroke-width="2.6"/>
+    <circle cx="80.0" cy="261.3" r="4.5" fill="var(--accent)"/>
+    <circle cx="245.0" cy="242.1" r="4.5" fill="var(--accent)"/>
+    <circle cx="410.0" cy="203.7" r="4.5" fill="var(--accent)"/>
+    <circle cx="575.0" cy="167.0" r="4.5" fill="var(--accent)"/>
+    <circle cx="740.0" cy="140.5" r="4.5" fill="var(--accent)"/>
+    <text class="val" x="750.0" y="145.5">623×</text>
+    <line x1="810" x2="844" y1="90" y2="90" stroke="var(--accent)" stroke-width="2.6"/>
+    <text class="lbl" x="854" y="94">відео на Linux-диску</text>
+    <polyline points="80.0,293.1 245.0,257.5 410.0,204.5 575.0,140.7 740.0,87.6" fill="none" stroke="var(--good)" stroke-width="2.6"/>
+    <circle cx="80.0" cy="293.1" r="4.5" fill="var(--good)"/>
+    <circle cx="245.0" cy="257.5" r="4.5" fill="var(--good)"/>
+    <circle cx="410.0" cy="204.5" r="4.5" fill="var(--good)"/>
+    <circle cx="575.0" cy="140.7" r="4.5" fill="var(--good)"/>
+    <circle cx="740.0" cy="87.6" r="4.5" fill="var(--good)"/>
+    <text class="val" x="750.0" y="92.6">789×</text>
+    <line x1="810" x2="844" y1="120" y2="120" stroke="var(--good)" stroke-width="2.6"/>
+    <text class="lbl" x="854" y="124">Linux-диск, 1 потік декодера на задачу</text>
+    </svg>
+    <div class="grid grid--3" style="margin-top:14px">
+      <div class="card card--flat"><h3>Дані поруч з обчисленнями</h3><p class="muted">Ті самі
+        2 000 відео, прочитані з диска C: через міст WSL: одне ядро працює в 1.8× повільніше, ніж
+        з Linux-диска. Несемо обчислення до даних, а не навпаки.</p></div>
+      <div class="card card--flat"><h3>Один потік на задачу</h3><p class="muted">Власні потоки
+        FFmpeg роблять одне ядро «швидким», а потім б'ються зі Spark за ядра. Один потік
+        декодера на задачу: 5.4× на 16 ядрах, 37 с на 8.1 год відео.</p></div>
+      <div class="card card--flat"><h3>Амдал, виміряно</h3><p class="muted">Апроксимація: 87 %
+        роботи паралельні, тож стеля — 7.7×. Від 2 ядер Spark іде в межах 2 % від звичайного
+        пулу процесів — фреймворк тут нічого не коштує.</p></div>
+    </div>
+  </div>
+</section>
+
+
+<!-- 10 ---------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <span class="stage">4 · Методи та моделі</span>
@@ -480,7 +653,7 @@ svg.diagram text { font-family: inherit; }
   </div>
 </section>
 
-<!-- 9 ------------------------------------------------------------------ -->
+<!-- 11 ---------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <span class="stage">Архітектура</span>
@@ -557,7 +730,7 @@ svg.diagram text { font-family: inherit; }
   </div>
 </section>
 
-<!-- 10 ----------------------------------------------------------------- -->
+<!-- 12 ---------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <span class="stage">5 · Рішення</span>
@@ -580,7 +753,7 @@ svg.diagram text { font-family: inherit; }
   </div>
 </section>
 
-<!-- 11 ----------------------------------------------------------------- -->
+<!-- 13 ---------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <span class="stage">Результати · якість</span>
@@ -616,18 +789,18 @@ svg.diagram text { font-family: inherit; }
   </div>
 </section>
 
-<!-- 12 ----------------------------------------------------------------- -->
+<!-- 14 ---------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <span class="stage">Результати · швидкість і масштаб</span>
     <h2>Куди йде час</h2>
     <div class="grid grid--3" style="margin-bottom:20px">
-      <div class="card"><h3>Нарізка</h3><div class="stat">713×</div>
-        <p class="muted">realtime — 7.21 год відео нарізано на сегменти, кадри й мініатюри за
-          36.4 с на 8 CPU-воркерах (ноутбук).</p></div>
-      <div class="card"><h3>Ембедінги</h3><div class="stat">77 к/с</div>
-        <p class="muted">кадрів за секунду на CPU ноутбука; повний індекс на 10 000 кліпів
-          будується на машині з GPU.</p></div>
+      <div class="card"><h3>Нарізка</h3><div class="stat">799×</div>
+        <p class="muted">realtime — усі 10 000 кліпів (41.3 год) нарізано на сегменти, кадри й
+          мініатюри за 186 с на 16 ядрах Spark (ноутбук), без жодного зламаного відео.</p></div>
+      <div class="card"><h3>Ембедінги</h3><div class="stat">370 к/с</div>
+        <p class="muted">кадрів за секунду на GPU ноутбука, як етап Spark: 116 936 кадрів у
+          29 234 вектори за 316 с (77 к/с на CPU).</p></div>
       <div class="card"><h3>Пошук</h3><div class="stat">36 мс</div>
         <p class="muted">p50 у Qdrant Cloud по 29 234 точках, вимірювання з ноутбука — мережа
           займає більшу частину часу.</p></div>
@@ -636,23 +809,58 @@ svg.diagram text { font-family: inherit; }
       <thead><tr><th>Бекенд пошуку</th><th class="num">p50</th><th class="num">p95</th>
         <th class="num">R@1</th><th>Примітка</th></tr></thead>
       <tbody>
-        <tr><td>HNSW (Qdrant Cloud)</td><td class="num">36.4 мс</td><td class="num">40.3 мс</td>
+        <tr><td>HNSW (Qdrant Cloud)</td><td class="num">36.4&nbsp;мс</td><td class="num">40.3&nbsp;мс</td>
           <td class="num">15.3</td><td>повертає 92.5 % точного top-10</td></tr>
-        <tr><td>Точний пошук (Qdrant Cloud)</td><td class="num">41.0 мс</td>
-          <td class="num">44.9 мс</td><td class="num">16.0</td>
+        <tr><td>Точний пошук (Qdrant Cloud)</td><td class="num">41.0&nbsp;мс</td>
+          <td class="num">44.9&nbsp;мс</td><td class="num">16.0</td>
           <td>ті 0.7 R@1, які коштує HNSW</td></tr>
-        <tr><td>Локальний режим, перебір на Python</td><td class="num">141 мс</td>
+        <tr><td>Локальний режим, перебір на Python</td><td class="num">141&nbsp;мс</td>
           <td class="num">—</td><td class="num">16.0</td>
           <td>сервер швидший у 3.5× навіть із мережею</td></tr>
       </tbody>
     </table>
     <p class="footnote">Чесне прочитання: на 29 тис. точок домінує мережа, і HNSW виграє 5 мс.
-      Наближений індекс — це страховка на масштаб, який закладено в дизайн: криву на мільйонах
-      векторів ми ще винні (C4), як і графік прискорення від кількості ядер (A4).</p>
+      Наближений індекс — це страховка на масштаб, який закладено в дизайн; наступний слайд
+      збільшує галерею за допомогою Spark, а затримка на мільйонах квантизованих векторів ще
+      попереду (C4).</p>
   </div>
 </section>
 
-<!-- 13 ----------------------------------------------------------------- -->
+<!-- 15 ---------------------------------------------------------------- -->
+<section class="slide">
+  <div class="inner">
+    <span class="stage">Результати · точний пошук на масштабі</span>
+    <h2>Точний kNN як MapReduce — щоб перевірити індекс</h2>
+    <div class="grid grid--2" style="grid-template-columns:1fr 1.3fr">
+      <div>
+        <ul>
+          <li><strong>Map:</strong> кожна партиція рахує схожість своїх векторів з усіма
+            запитами одним множенням матриць і тримає локальний top-10 на запит.</li>
+          <li><strong>Reduce:</strong> <code>reduceByKey</code> зливає локальні списки в
+            глобальний top-10; злиття ще на боці map, тож через shuffle йде лише 10 влучань на
+            запит.</li>
+          <li><strong>Навіщо:</strong> це еталон, проти якого міряється recall HNSW, і він
+            масштабується додаванням партицій, а не побудовою індексу.</li>
+        </ul>
+      </div>
+      <table>
+        <thead><tr><th>Галерея</th><th class="num">Векторів</th><th class="num">На запит</th>
+          <th>Примітка</th></tr></thead>
+        <tbody>
+          <tr><td>MSR-VTT, справжні</td><td class="num">29 234</td><td class="num">7.00&nbsp;мс</td><td>Spark, точно, батч з 500</td></tr>
+          <tr class="is-ours"><td>× 31, зашумлені копії</td><td class="num">906 254</td><td class="num">418.9&nbsp;мс</td><td>Spark, точно, батч з 100</td></tr>
+          <tr><td>Qdrant локально, точно</td><td class="num">29 234</td><td class="num">65.6&nbsp;мс</td><td>по одному запиту; той самий top-10, що й у Spark, на всіх 500</td></tr>
+          <tr><td>HNSW, Qdrant Cloud</td><td class="num">29 234</td><td class="num">36.4&nbsp;мс</td><td>один запит разом із мережею; 92.5 % точного top-10</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="footnote">Різні задачі: Spark відповідає на 500 запитів одним батчем (пропускна
+      здатність, мілісекунди усереднені), HNSW — на один запит за раз (затримка). Галерея ×31 —
+      справжні вектори плюс зашумлені копії: синтетика, але арифметика та сама.</p>
+  </div>
+</section>
+
+<!-- 16 ---------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <span class="stage">Результати · що не працює</span>
@@ -676,7 +884,7 @@ svg.diagram text { font-family: inherit; }
   </div>
 </section>
 
-<!-- 14 ----------------------------------------------------------------- -->
+<!-- 17 ---------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <span class="stage">Демо</span>
@@ -687,7 +895,7 @@ svg.diagram text { font-family: inherit; }
   </div>
 </section>
 
-<!-- 15 ----------------------------------------------------------------- -->
+<!-- 18 ---------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <span class="stage">Висновки</span>
@@ -703,16 +911,17 @@ svg.diagram text { font-family: inherit; }
           <li><strong>Універсальні компоненти кращі за вертикальні продукти.</strong> Marqo
             заархівував свій open-source рушій просто посеред нашого проєкту;
             <code>open_clip</code> і Qdrant — ні.</li>
-          <li><strong>Big data тут справжня:</strong> неструктурований вхід, конвеєр, який створює
-            структуру, паралельний інжест на CPU і наближений індекс.</li>
+          <li><strong>Big data тут справжня:</strong> конвеєр на Spark, що з неструктурованого
+            відео створює структуру в Parquet-озері, стрімінг для нових файлів, 5.4× на 16 ядрах і
+            точний kNN як MapReduce для перевірки наближеного індексу.</li>
         </ul>
       </div>
       <div class="card">
         <h3>Що зробили б далі, по порядку</h3>
         <ul>
           <li>Аудіо: транскрипти Whisper як другий індекс, злиття на етапі запиту.</li>
-          <li>Два бенчмарки, які ми винні: ядра проти прискорення (A4) і затримка проти розміру
-            індексу (C4).</li>
+          <li>Мільйони векторів із квантизацією (C4) і той самий Spark-job на справжньому
+            кластері замість однієї машини.</li>
           <li>Відеонативний енкодер за тим самим швом — для запитів про рух.</li>
           <li>Сегментація за сценами замість фіксованих 5 секунд.</li>
         </ul>
@@ -721,7 +930,7 @@ svg.diagram text { font-family: inherit; }
   </div>
 </section>
 
-<!-- 16 ----------------------------------------------------------------- -->
+<!-- 19 ---------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <h1>Дякуємо</h1>

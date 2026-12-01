@@ -43,6 +43,12 @@ onnx = [
     "onnxruntime>=1.18",
     "tokenizers>=0.19",
 ]
+# Batch + streaming pipeline on Apache Spark (svs.spark). Needs Java 17; Linux/macOS/WSL.
+spark = [
+    "pyspark>=3.5",
+    "pyarrow>=15",
+    "matplotlib>=3.8",  # scripts/bench_spark.py chart
+]
 # Source videos in Cloudflare R2 (S3 API): signed links, scripts/upload_videos.py.
 r2 = [
     "boto3>=1.34",

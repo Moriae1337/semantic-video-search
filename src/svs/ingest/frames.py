@@ -38,8 +38,10 @@ def _save(image: Image.Image, req: FrameRequest, quality: int) -> None:
     image.save(req.path, format="JPEG", quality=quality)
 
 
-def extract_frames(video_path: str | Path, requests: list[FrameRequest], quality: int = 90) -> None:
-    """Save every requested frame.
+def extract_frames(
+    video_path: str | Path, requests: list[FrameRequest], quality: int = 90, threads: int = 0
+) -> None:
+    """Save every requested frame. `threads`: FFmpeg decode threads, 0 = FFmpeg decides.
 
     - Takes the first decoded frame whose time is >= the requested time.
     - Requests past the real end of the video (metadata often lies) get the last frame.
@@ -61,7 +63,11 @@ def extract_frames(video_path: str | Path, requests: list[FrameRequest], quality
         if not container.streams.video:
             raise IngestError(f"{video_path.name}: no video stream")
         stream = container.streams.video[0]
-        stream.thread_type = "AUTO"
+        if threads == 1:  # one core per video: parallelism comes only from the workers
+            stream.codec_context.thread_count = 1
+        else:  # FFmpeg also decodes one video with several threads (frame + slice threading)
+            stream.thread_type = "AUTO"
+            stream.codec_context.thread_count = threads
         try:
             for frame in container.decode(stream):
                 if frame.time is None:
