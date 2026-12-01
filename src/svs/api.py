@@ -299,6 +299,7 @@ def create_app(
             "model": svc.searcher.embedder.model_tag,
             "collection": s.collection_name,
             "points": points,
+            **_memory(),
         }
 
     if mcp_server is not None:
@@ -350,6 +351,24 @@ def _make_jobs(s: Settings, svc: SearchService) -> IngestJobs | None:
         log.info("PyAV not installed: uploads are disabled")
         return None
     return IngestJobs(s, svc.searcher.embedder, svc.searcher.store, svc.forget_videos)
+
+
+def _memory() -> dict:
+    """Current and peak memory of this process, MB (Linux; empty elsewhere). For small servers."""
+    try:
+        import resource
+
+        peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024  # KB on Linux
+        with open("/proc/self/statm") as f:
+            rss_pages = int(f.read().split()[1])
+        import os
+
+        return {
+            "rss_mb": round(rss_pages * os.sysconf("SC_PAGE_SIZE") / 2**20),
+            "peak_mb": round(peak),
+        }
+    except (ImportError, OSError, ValueError):
+        return {}
 
 
 def _build_mcp(s: Settings, get_service):

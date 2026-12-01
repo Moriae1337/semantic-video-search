@@ -40,6 +40,8 @@ class OnnxTextEmbedder:
         opts = ort.SessionOptions()
         if threads:
             opts.intra_op_num_threads = threads
+            opts.inter_op_num_threads = threads
+            opts.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
         # Measured on the fp16 model, one thread: this cuts the process from ~470 to ~230 MB
         # for ~10-20 ms more per query. The memory arena keeps big buffers between calls, and
         # full graph optimization pre-converts fp16 weights to fp32 copies.

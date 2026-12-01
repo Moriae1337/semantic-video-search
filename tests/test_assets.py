@@ -51,3 +51,20 @@ def test_pack_then_unpack_on_a_server(tmp_path, monkeypatch):
 
 def test_no_repo_no_download(tmp_path):
     assert ensure_assets(Settings(data_dir=tmp_path, _env_file=None)) is False
+
+
+def test_missing_repo_gives_a_clear_error(tmp_path, monkeypatch):
+    import huggingface_hub
+    from huggingface_hub.errors import RepositoryNotFoundError
+
+    from svs.assets import AssetsUnavailable
+
+    def not_found(*a, **kw):
+        err = RepositoryNotFoundError.__new__(RepositoryNotFoundError)  # skip its HTTP response
+        Exception.__init__(err, "404")
+        raise err
+
+    monkeypatch.setattr(huggingface_hub, "hf_hub_download", not_found)
+    s = Settings(data_dir=tmp_path, assets_repo="me/gone", embed_backend="onnx", _env_file=None)
+    with pytest.raises(AssetsUnavailable, match="HF_TOKEN"):
+        ensure_assets(s)
