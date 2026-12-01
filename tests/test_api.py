@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+
 import pytest
 
 pytest.importorskip("av")
@@ -24,7 +26,11 @@ from svs.store import QdrantStore  # noqa: E402
 @pytest.fixture
 def searcher(tmp_path):
     s = Settings(
-        data_dir=tmp_path / "data", segment_seconds=1.0, frames_per_segment=2, _env_file=None
+        data_dir=tmp_path / "data",
+        segment_seconds=1.0,
+        frames_per_segment=2,
+        web_dir=None,  # the repo's own web/dist must not leak into these tests
+        _env_file=None,
     )
     (s.data_dir / "raw").mkdir(parents=True)
     process_video(make_video(s.data_dir / "raw" / "a.mp4", seconds=3), s)
@@ -88,11 +94,113 @@ def test_media_url_quotes_and_uses_slashes():
     assert media_url("raw\\my clip.mp4") == "/media/raw/my%20clip.mp4"
 
 
+def wait_for_status(client, video_id: str, final=("done", "failed"), timeout: float = 30.0) -> dict:
+    """Poll GET /videos/{id} the way the web UI does, until the job stops moving."""
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        body = client.get(f"/videos/{video_id}").json()
+        if body["status"] in final:
+            return body
+        time.sleep(0.05)
+    raise AssertionError(f"job for {video_id} is still {body['status']}")
+
+
+def test_upload_is_processed_and_becomes_searchable(client, searcher, tmp_path):
+    before = client.get("/health").json()["points"]
+    path = make_video(tmp_path / "beach.mp4", seconds=2)
+
+    with path.open("rb") as f:
+        r = client.post("/videos", files={"file": ("beach.mp4", f, "video/mp4")})
+    assert r.status_code == 202
+    queued = r.json()
+    assert queued["status"] in ("queued", "processing", "indexing", "done")
+    assert queued["filename"] == "beach.mp4"
+
+    done = wait_for_status(client, queued["video_id"])
+    assert done["status"] == "done", done["error"]
+    assert done["segments"] == 2 and done["title"] == "beach"
+
+    assert client.get("/health").json()["points"] == before + 2
+    # the new video is in the index and its clip is served from the uploads folder
+    body = {"query": "red", "k": 1, "video_id": queued["video_id"]}
+    [hit] = client.post("/search", json=body).json()["results"]
+    assert hit["clip_url"].startswith("/media/raw/uploads/beach.mp4#t=")
+    assert client.get(hit["thumbnail_url"]).status_code == 200
+
+
+def test_uploads_are_listed(client, tmp_path):
+    path = make_video(tmp_path / "listed.mp4", seconds=1)
+    with path.open("rb") as f:
+        video_id = client.post("/videos", files={"file": ("listed.mp4", f, "video/mp4")}).json()[
+            "video_id"
+        ]
+    wait_for_status(client, video_id)
+    assert [v["video_id"] for v in client.get("/videos").json()] == [video_id]
+
+
+def test_broken_file_fails_the_job_not_the_request(client, tmp_path):
+    path = tmp_path / "broken.mp4"
+    path.write_bytes(b"not a video at all")
+    with path.open("rb") as f:
+        r = client.post("/videos", files={"file": ("broken.mp4", f, "video/mp4")})
+    assert r.status_code == 202
+
+    failed = wait_for_status(client, r.json()["video_id"])
+    assert failed["status"] == "failed" and "cannot open" in failed["error"]
+
+
+@pytest.mark.parametrize(
+    ("name", "content", "status"),
+    [
+        ("notes.txt", b"hello", 415),  # not a video
+        ("noextension", b"hello", 422),
+        ("empty.mp4", b"", 422),
+    ],
+)
+def test_bad_uploads_are_rejected(client, name, content, status):
+    r = client.post("/videos", files={"file": (name, content, "application/octet-stream")})
+    assert r.status_code == status
+
+
+def test_upload_over_the_size_limit_is_413(client, searcher, tmp_path, monkeypatch):
+    monkeypatch.setattr(searcher.settings, "max_upload_mb", 0.001)  # 1 KB
+    r = client.post("/videos", files={"file": ("big.mp4", b"x" * 5000, "video/mp4")})
+    assert r.status_code == 413
+    assert not (searcher.settings.uploads_dir / "big.mp4").exists()  # partial file cleaned up
+
+
+def test_status_of_an_unknown_video_is_404(client):
+    assert client.get("/videos/0123456789abcdef").status_code == 404
+
+
+def test_status_of_a_video_indexed_earlier_comes_from_disk(client, searcher):
+    """No job in memory (the API was restarted), but the manifest says it is processed."""
+    from svs.schemas import make_video_id
+
+    body = client.get(f"/videos/{make_video_id('a.mp4')}").json()
+    assert (body["status"], body["segments"], body["title"]) == ("done", 3, "a")
+
+
 def test_ui_is_mounted(searcher):
     pytest.importorskip("gradio")
     with TestClient(create_app(searcher=searcher)) as c:
         assert c.get("/ui/").status_code == 200
         assert c.get("/", follow_redirects=False).headers["location"] == "/ui"
+
+
+def test_built_web_ui_takes_over_the_root(searcher, tmp_path):
+    """With web/dist built, "/" serves the TypeScript UI and the API routes still win."""
+    dist = tmp_path / "dist"
+    (dist / "assets").mkdir(parents=True)
+    (dist / "index.html").write_text("<!doctype html><title>svs</title>", encoding="utf-8")
+    (dist / "assets" / "app.js").write_text("export {}", encoding="utf-8")
+    searcher.settings.web_dir = dist
+
+    with TestClient(create_app(searcher=searcher, ui=False)) as c:
+        assert c.get("/").text.startswith("<!doctype html>")
+        assert c.get("/assets/app.js").status_code == 200
+        assert c.get("/health").status_code == 200
+        assert c.post("/search", json={"query": "red", "k": 1}).status_code == 200
 
 
 def test_ui_renders_cards(searcher):

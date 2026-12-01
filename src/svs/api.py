@@ -1,35 +1,66 @@
-"""C3: HTTP search API (FastAPI) with the Gradio UI (D3) mounted at /ui.
+"""C3: HTTP search API (FastAPI), the TypeScript web UI (D3) at / and Gradio at /ui.
 
-    uvicorn svs.api:app --port 8000          # then open http://localhost:8000/ui
+    uvicorn svs.api:app --port 8000          # then open http://localhost:8000
 
 Endpoints:
-  POST /search   SearchRequest -> SearchResponse
-  GET  /health   is the index reachable, how many points
-  GET  /media/…  frames, thumbnails and source videos (files under SVS_DATA_DIR)
+  POST /search          SearchRequest -> SearchResponse
+  POST /videos          multipart upload -> VideoStatus (processing runs in the background)
+  GET  /videos          every upload this process knows about, newest first
+  GET  /videos/{id}     VideoStatus: queued | processing | indexing | done | failed
+  GET  /health          is the index reachable, how many points
+  GET  /media/…         frames, thumbnails and source videos (files under SVS_DATA_DIR)
 """
 
 from __future__ import annotations
 
 import logging
+import re
 import threading
 import time
 from collections import deque
 from contextlib import asynccontextmanager
 from functools import lru_cache
 from pathlib import Path
+from typing import TYPE_CHECKING
 from urllib.parse import quote
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, UploadFile
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from svs.config import Settings, get_settings
-from svs.schemas import SearchRequest, SearchResponse, SearchResult, Video
+from svs.schemas import (
+    JobStatus,
+    SearchRequest,
+    SearchResponse,
+    SearchResult,
+    Video,
+    VideoStatus,
+    make_video_id,
+)
 from svs.search import Searcher, SegmentHit
+
+if TYPE_CHECKING:
+    from svs.jobs import IngestJobs
 
 log = logging.getLogger("svs.api")
 
 MEDIA = "/media"
+UPLOAD_SUFFIXES = {".mp4", ".mov", ".mkv", ".avi", ".webm", ".m4v"}
+CHUNK = 1 << 20  # 1 MiB
+
+
+def safe_filename(raw: str | None) -> str:
+    """Upload name reduced to a plain file name: no folders, no surprises on disk.
+
+    The video id comes from this name (see `make_video_id`), so two uploads of the same name are
+    the same video: the file is overwritten and its points are re-written, never duplicated.
+    """
+    name = Path((raw or "").replace("\\", "/")).name
+    name = re.sub(r"[^\w.\- ]+", "_", name).strip(" .")
+    return name[:120]
+
+
 STATIC = Path(__file__).parent / "static"
 
 
@@ -79,6 +110,10 @@ class SearchService:
         video = processed.video
         return video, (self.settings.data_dir / video.path).is_file()
 
+    def forget_videos(self) -> None:
+        """Drop the title/path cache: a video just indexed must not stay cached as missing."""
+        self._video.cache_clear()
+
     def to_result(self, h: SegmentHit) -> SearchResult:
         video, playable = self._video(h.video_id)
         # Media fragment "#t=start,end": the browser seeks to the moment and stops at its end.
@@ -119,7 +154,7 @@ def create_app(
     at startup (loads CLIP once, connects to Qdrant) and closed at shutdown.
     `mcp`: also serve the MCP tools over HTTP at /mcp (if the `mcp` package is installed)."""
     s = settings or (searcher.settings if searcher else get_settings())
-    state: dict[str, SearchService] = {}
+    state: dict[str, object] = {}
     mcp_server = _build_mcp(s, lambda: service()) if mcp else None
 
     @asynccontextmanager
@@ -129,9 +164,12 @@ def create_app(
             from svs.assets import ensure_assets
 
             ensure_assets(s)  # deployment: thumbnails + manifests from the HF Hub
-        service = SearchService(searcher or Searcher(s))
-        state["service"] = service
-        log.info("ready: %s, collection %s", service.searcher.embedder.model_tag, s.collection_name)
+        svc = SearchService(searcher or Searcher(s))
+        state["service"] = svc
+        jobs = _make_jobs(s, svc)  # None without PyAV: search works, uploads answer 503
+        if jobs is not None:
+            state["jobs"] = jobs
+        log.info("ready: %s, collection %s", svc.searcher.embedder.model_tag, s.collection_name)
         try:
             if mcp_server is None:
                 yield
@@ -139,15 +177,22 @@ def create_app(
                 async with mcp_server.session_manager.run():
                     yield
         finally:
+            if jobs is not None:
+                jobs.close()
             if own:
-                service.searcher.close()
+                svc.searcher.close()
 
     app = FastAPI(title="Semantic Video Search", version="0.1.0", lifespan=lifespan)
 
     def service() -> SearchService:
         if "service" not in state:  # lifespan didn't run (shouldn't happen under uvicorn)
             raise HTTPException(503, "search is not ready yet")
-        return state["service"]
+        return state["service"]  # type: ignore[return-value]
+
+    def jobs() -> IngestJobs:
+        if "jobs" not in state:
+            raise HTTPException(503, "upload is not ready yet")
+        return state["jobs"]  # type: ignore[return-value]
 
     @app.post("/search", response_model=SearchResponse)
     def search(req: SearchRequest) -> SearchResponse:
@@ -162,6 +207,80 @@ def create_app(
         except Exception as e:  # Qdrant down, collection missing, ...
             log.exception("search failed")
             raise HTTPException(503, f"search backend unavailable: {type(e).__name__}") from e
+
+    @app.post("/videos", response_model=VideoStatus, status_code=202)
+    async def upload_video(file: UploadFile) -> VideoStatus:
+        """Save a video and queue it for processing. Poll GET /videos/{video_id} for the status.
+
+        The response arrives as soon as the file is on disk; cutting, embedding and indexing
+        happen in a background worker, so the API keeps answering searches meanwhile.
+        """
+        name = safe_filename(file.filename)
+        if not name or "." not in name:
+            raise HTTPException(422, "the upload needs a file name with an extension")
+        suffix = Path(name).suffix.lower()
+        if suffix not in UPLOAD_SUFFIXES:
+            allowed = ", ".join(sorted(UPLOAD_SUFFIXES))
+            raise HTTPException(415, f"{suffix or 'this'} is not a video file; use {allowed}")
+
+        video_id = make_video_id(name)
+        queue = jobs()
+        running = queue.get(video_id)
+        if running is not None and running.active:  # same name, still being processed
+            return running.to_schema()
+
+        s.uploads_dir.mkdir(parents=True, exist_ok=True)
+        target = s.uploads_dir / name
+        limit = int(s.max_upload_mb * 1024 * 1024)
+        size = 0
+        try:
+            with target.open("wb") as out:
+                while chunk := await file.read(CHUNK):
+                    size += len(chunk)
+                    if size > limit:
+                        raise HTTPException(
+                            413, f"the file is larger than {s.max_upload_mb:.0f} MB"
+                        )
+                    out.write(chunk)
+        except HTTPException:
+            target.unlink(missing_ok=True)
+            raise
+        except OSError as e:
+            target.unlink(missing_ok=True)
+            raise HTTPException(500, f"could not save the upload: {e}") from e
+        if size == 0:
+            target.unlink(missing_ok=True)
+            raise HTTPException(422, "the file is empty")
+
+        log.info("upload %s (%.1f MB) -> %s", name, size / 1e6, video_id)
+        return queue.submit(target, video_id, name).to_schema()
+
+    @app.get("/videos", response_model=list[VideoStatus])
+    def list_videos() -> list[VideoStatus]:
+        """Uploads this process has seen, newest first. Empty again after a restart."""
+        return [job.to_schema() for job in jobs().all()]
+
+    @app.get("/videos/{video_id}", response_model=VideoStatus)
+    def video_status(video_id: str) -> VideoStatus:
+        """Where an uploaded video is. Videos indexed earlier report `done` straight from disk."""
+        job = jobs().get(video_id)
+        if job is not None:
+            return job.to_schema()
+
+        from svs.manifest import load_processed
+
+        processed = load_processed(video_id, s)  # indexed before this process started
+        if processed is None:
+            raise HTTPException(404, f"no video {video_id!r}")
+        return VideoStatus(
+            video_id=video_id,
+            filename=Path(processed.video.path).name,
+            title=processed.video.title,
+            status=JobStatus.done,
+            message="already processed",
+            segments=len(processed.segments),
+            duration=processed.video.duration,
+        )
 
     @app.get("/healthz", include_in_schema=False)
     def healthz() -> dict:
@@ -204,13 +323,33 @@ def create_app(
         def html_ui() -> FileResponse:
             return FileResponse(STATIC / "index.html")
 
-    if ui:
+    # The built TypeScript UI (web/dist) takes over "/". Mounted last, so it catches only what
+    # no API route matched. Without a build, "/" falls back to the page at /ui.
+    web = s.web_dir
+    if web is not None and (web / "index.html").is_file():
+        log.info("web UI: %s", web.resolve())
+        app.mount("/", StaticFiles(directory=web, html=True), name="web")
+    elif ui:
 
         @app.get("/", include_in_schema=False)
         def root() -> RedirectResponse:
             return RedirectResponse("/ui")
 
     return app
+
+
+def _make_jobs(s: Settings, svc: SearchService) -> IngestJobs | None:
+    """Background queue behind POST /videos, or None when PyAV is missing.
+
+    The deployment image ships without a video decoder (it only answers queries), so uploads are
+    unavailable there while search keeps working.
+    """
+    try:
+        from svs.jobs import IngestJobs
+    except ImportError:
+        log.info("PyAV not installed: uploads are disabled")
+        return None
+    return IngestJobs(s, svc.searcher.embedder, svc.searcher.store, svc.forget_videos)
 
 
 def _build_mcp(s: Settings, get_service):

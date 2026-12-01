@@ -122,6 +122,55 @@ Short log: what was decided and why. Newest at the bottom.
   not 500.
 - **Gradio telemetry off** (`GRADIO_ANALYTICS_ENABLED=False`).
 
+## Zone D3 (web UI)
+
+- **React + TypeScript (Vite), not Gradio, as the main UI.** `web/` is built to `web/dist`, which
+  the API serves at `/`; Gradio stays mounted at `/ui` as a zero-build fallback for a machine
+  without Node. Why: full control over layout, states and the upload flow, and the result is a
+  handful of static files — still one process and one port.
+- **No UI framework, no CSS framework.** One stylesheet with design tokens, Montserrat bundled
+  locally (`@fontsource-variable/montserrat`, no Google Fonts request, works offline at the
+  defense). Why: the page is small; a framework would be most of the bundle.
+- **The UI talks HTTP, never Python.** Types in `web/src/api.ts` mirror `svs/schemas.py` by hand;
+  changing the contract means changing both (the API tests cover the shapes).
+- **Same origin in production, Vite proxy in development.** `npm run dev` forwards `/search`,
+  `/videos`, `/health` and `/media` to uvicorn, so there is no CORS middleware anywhere.
+- **Four explicit states** — idle, searching (skeletons), nothing found, API unavailable — are a
+  union type, so the page can never show two of them at once. "API unreachable" (fetch threw) is
+  told apart from "the API answered with an error", because the fix differs.
+- **Playback: the source video with `#t=start,end`,** plus `onLoadedMetadata`/`onTimeUpdate`
+  guards that seek to the segment and pause at its end, since browsers honour the fragment
+  inconsistently.
+- **A hit opens in a full-width panel under its row,** the way image search does, instead of
+  playing inside the 250 px card or taking over the screen in a modal: the player is large, the
+  neighbouring hits stay visible, and ← / → walk the results without closing anything. The panel
+  is a grid child spanning every column, so the real column count has to be measured
+  (`auto-fill` + `ResizeObserver`); the little arrow is positioned in CSS from that count, so it
+  keeps pointing at the right card while the window is resized.
+- **Search and upload are two tabs, not one scrolling page.** Searching is what the demo is
+  about; uploading is a separate intent and gets the whole page when chosen. While a video is
+  still being processed the "Add a video" tab keeps a dot, so progress is visible from search.
+- **K lives inside the search field** (a plain `<select>`), not as a control of its own. It is a
+  detail of the query, it is rarely changed, and the row under the bar stays for example queries.
+- **Upload with XHR, not fetch**, for upload progress; then the job is polled every 1.5 s, and
+  polling stops when nothing is active (the list is also refreshed when the upload tab opens).
+
+## Zone C3 (upload and processing status)
+
+- **`POST /videos` returns 202 as soon as the file is on disk**, processing continues in one
+  background worker thread (`svs/jobs.py`): cut → embed → upsert. Why: one worker keeps search
+  responsive and stops two uploads from fighting over the model; a real queue (Celery, RQ) would
+  need another service for no benefit at this size.
+- **Jobs live in memory.** After a restart, `GET /videos/{id}` of an already processed video
+  reports `done` from its manifest on disk, so the UI never shows a stuck "processing".
+- **Uploads land in `data/raw/uploads/`** — under `data/raw`, so the clip is playable through
+  `/media` with no extra mount. The name is sanitised and the `video_id` is derived from it, so
+  uploading the same name twice overwrites the file and re-writes its points instead of
+  duplicating them.
+- **Limits:** extension allowlist (415), `SVS_MAX_UPLOAD_MB` checked as the file is written to
+  `data/raw/uploads` (413, the partial file is deleted), empty file or missing extension (422). A file that cannot be decoded
+  fails the *job*, not the request: the UI shows the reason on the row.
+
 ## Zone D (MCP server for agents)
 
 - **The search as MCP tools** (`svs.mcp_server`, stdio): an agent rewrites the user's request in

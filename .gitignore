@@ -15,3 +15,7 @@ models/
 *.mkv
 *.avi
 build/
+
+# web UI (zone D3)
+web/node_modules/
+web/dist/

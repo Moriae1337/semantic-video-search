@@ -135,3 +135,27 @@ class SearchResponse(_Model):
     model: str
     took_ms: float = Field(ge=0)
     results: list[SearchResult]
+
+
+class JobStatus(str, Enum):
+    """Where an uploaded video is in the pipeline. Only `done` means it is searchable."""
+
+    queued = "queued"  # saved, waiting for the worker
+    processing = "processing"  # zone A: cutting into segments, extracting frames
+    indexing = "indexing"  # zones B+C: embedding frames, writing to the vector store
+    done = "done"
+    failed = "failed"
+
+
+class VideoStatus(_Model):
+    """Response of POST /videos and GET /videos/{video_id}. Polled by the UI (D3)."""
+
+    video_id: str
+    filename: str
+    title: str | None = None
+    status: JobStatus
+    message: str = Field(default="", description="Human-readable stage, shown in the UI")
+    segments: int = Field(default=0, ge=0, description="Known once processing finished")
+    duration: float | None = Field(default=None, ge=0, description="Seconds")
+    error: str | None = Field(default=None, description="Set when status is failed")
+    elapsed_s: float = Field(default=0.0, ge=0)

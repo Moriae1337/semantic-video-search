@@ -49,6 +49,7 @@ class Settings(BaseSettings):
         default=None, description="If set, use embedded local Qdrant instead of qdrant_url"
     )
     api_base_url: str = "http://localhost:8000"
+    max_upload_mb: float = Field(default=512, gt=0, description="Limit for POST /videos")
     ui_kind: str = Field(
         default="gradio", pattern="^(gradio|html)$", description="html: light page, no Gradio"
     )
@@ -67,15 +68,31 @@ class Settings(BaseSettings):
         default=0, ge=0, description="Max searches per minute for the whole server, 0 = no limit"
     )
 
+    # web UI (zone D3)
+    web_dir: Path | None = Field(
+        default=Path("web/dist"), description="Built TypeScript UI; served at / when it exists"
+    )
+
     @field_validator("qdrant_path", "qdrant_url", mode="before")
     @classmethod
     def _empty_is_unset(cls, v):
         """`SVS_QDRANT_PATH=` (empty) means "not set", e.g. to override .env and use the cloud."""
         return None if isinstance(v, str) and not v.strip() else v
 
+    @field_validator("web_dir", mode="before")
+    @classmethod
+    def _empty_path_is_unset(cls, v):
+        """`SVS_WEB_DIR=` (empty) disables the built UI and leaves / to Gradio."""
+        return None if isinstance(v, str) and not v.strip() else v
+
     @property
     def frames_dir(self) -> Path:
         return self.data_dir / "frames"
+
+    @property
+    def uploads_dir(self) -> Path:
+        """Uploaded videos. Under data/raw so they are playable through /media/raw/..."""
+        return self.data_dir / "raw" / "uploads"
 
     @property
     def model_tag(self) -> str:
