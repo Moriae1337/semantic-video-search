@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 from svs.config import Settings, get_settings
 from svs.embeddings import Embedder, get_embedder, segments_to_points
-from svs.ingest.process import FRAMES_SUBDIR, MANIFEST, load_processed
+from svs.manifest import FRAMES_SUBDIR, MANIFEST, load_processed
 from svs.schemas import Segment
 from svs.store import QdrantStore, VectorStore
 

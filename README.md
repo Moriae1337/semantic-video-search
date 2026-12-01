@@ -18,7 +18,7 @@ Python 3.10+. Commands below use [uv](https://docs.astral.sh/uv/); plain `pip` w
 
 ```bash
 uv venv -p 3.12
-uv pip install -e ".[ml,ingest,store,api,dev]"
+uv pip install -e ".[ml,ingest,store,api,ui,mcp,onnx,dev]"
 ```
 
 ### GPU (NVIDIA, incl. RTX 50-series)
@@ -29,7 +29,7 @@ PyTorch index first, then the project:
 ```bash
 uv venv -p 3.12
 uv pip install torch --index-url https://download.pytorch.org/whl/cu128
-uv pip install -e ".[ml,ingest,store,api,dev]"
+uv pip install -e ".[ml,ingest,store,api,ui,mcp,onnx,dev]"
 ```
 
 Your NVIDIA driver must support CUDA 12.8 (`nvidia-smi` shows "CUDA Version: 12.8" or higher).
@@ -107,6 +107,46 @@ cd web && npm run dev     # http://localhost:5173, API calls proxied to :8000
 Keep `uvicorn` running on port 8000 next to it (`SVS_API_BASE_URL` points the proxy elsewhere).
 `npm run build` writes `web/dist`, which is what the API serves; `npm run typecheck` is the
 TypeScript check. See [`docs/interfaces.md`](docs/interfaces.md) for the HTTP contract.
+
+## Search from an AI agent (MCP)
+
+`svs.mcp_server` exposes the search as [MCP](https://modelcontextprotocol.io) tools, so an agent
+can find clips for you: "find me moments where someone cooks pasta" → the agent writes English
+queries, calls the tool, looks at the thumbnails and answers with a picked list and timestamps.
+
+Tools: `search_videos(query, k, with_images)`, `search_in_video(video_id, query, k)`,
+`library_info()`. Results are text (title, time range, score, play link) plus thumbnails.
+
+Claude Code (paths are examples; use your checkout and its venv):
+
+```bash
+claude mcp add svs -- C:/path/to/repo/.venv/Scripts/python.exe -m svs.mcp_server --project-dir C:/path/to/repo
+```
+
+Claude Desktop (`claude_desktop_config.json`):
+
+```json
+{
+  "mcpServers": {
+    "svs": {
+      "command": "C:/path/to/repo/.venv/Scripts/python.exe",
+      "args": ["-m", "svs.mcp_server", "--project-dir", "C:/path/to/repo"],
+      "env": { "SVS_QDRANT_PATH": "" }
+    }
+  }
+}
+```
+
+`--project-dir` is where `.env` lives (agent apps start servers from their own folder).
+`SVS_QDRANT_PATH=""` makes it use the Qdrant server/cloud from `.env` instead of the local folder
+(a local Qdrant folder can be open in one process only). Play links work while the API
+(`uvicorn svs.api:app`) is running.
+
+## Deploy (free)
+
+The demo runs on Render's free tier (Docker, 512 MB, no torch: CLIP text encoder on ONNX) with
+Qdrant Cloud; `render.yaml` describes the service. See
+[`docs/deployment.md`](docs/deployment.md#how-to-deploy-render-free).
 
 ## Configuration
 

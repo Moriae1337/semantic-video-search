@@ -6,7 +6,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from svs.schemas import VectorMode
@@ -34,6 +34,11 @@ class Settings(BaseSettings):
     embed_batch_size: int = Field(default=64, ge=1)
     embed_loader_threads: int = Field(default=8, ge=1, description="Image decode threads")
     vector_mode: VectorMode = VectorMode.segment
+    embed_backend: str = Field(
+        default="torch", pattern="^(torch|onnx)$", description="onnx: text only, no torch (server)"
+    )
+    onnx_file: str = Field(default="text_fp16.onnx", description="In data/models/<model>/")
+    onnx_threads: int = Field(default=0, ge=0, description="0 = onnxruntime default")
 
     # storage and API (zone C)
     qdrant_url: str | None = "http://localhost:6333"
@@ -45,6 +50,23 @@ class Settings(BaseSettings):
     )
     api_base_url: str = "http://localhost:8000"
     max_upload_mb: float = Field(default=512, gt=0, description="Limit for POST /videos")
+    ui_kind: str = Field(
+        default="gradio", pattern="^(gradio|html)$", description="html: light page, no Gradio"
+    )
+    public_host: str | None = Field(
+        default=None,
+        description="Public host of the deployed app (Render sets RENDER_EXTERNAL_HOSTNAME)",
+        validation_alias=AliasChoices("SVS_PUBLIC_HOST", "RENDER_EXTERNAL_HOSTNAME"),
+    )
+    assets_repo: str | None = Field(
+        default=None, description="HF dataset repo with thumbnails + manifests (deployment)"
+    )
+    hf_read_token: SecretStr | None = Field(
+        default=None, description="Read-only HF token given to the Space to fetch private assets"
+    )
+    search_rate_per_minute: int = Field(
+        default=0, ge=0, description="Max searches per minute for the whole server, 0 = no limit"
+    )
 
     # web UI (zone D3)
     web_dir: Path | None = Field(

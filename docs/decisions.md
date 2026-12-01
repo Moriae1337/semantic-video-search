@@ -107,8 +107,8 @@ Short log: what was decided and why. Newest at the bottom.
 ## Zone C3 / D3 (API and UI)
 
 - **One process: FastAPI with Gradio mounted at `/ui`.** The UI calls the same `SearchService` as
-  `POST /search` in-process. Why: one CLIP model in memory, one port, which is what HF Spaces
-  (one container, one port) needs.
+  `POST /search` in-process. Why: one CLIP model in memory, one port, which is what a
+  single free container needs.
 - **Model and Qdrant client load once at startup** (FastAPI `lifespan`), not per request.
 - **Sync `def` endpoints.** CLIP and the Qdrant client block; FastAPI runs sync endpoints in a
   thread pool, so the event loop isn't blocked.
@@ -170,3 +170,40 @@ Short log: what was decided and why. Newest at the bottom.
 - **Limits:** extension allowlist (415), `SVS_MAX_UPLOAD_MB` checked as the file is written to
   `data/raw/uploads` (413, the partial file is deleted), empty file or missing extension (422). A file that cannot be decoded
   fails the *job*, not the request: the UI shows the reason on the row.
+
+## Zone D (MCP server for agents)
+
+- **The search as MCP tools** (`svs.mcp_server`, stdio): an agent rewrites the user's request in
+  English, calls `search_videos`, checks thumbnails and can retry. Same `SearchService` as the
+  API and UI, so no separate search logic.
+- **Text plus thumbnails in every answer.** Thumbnails are ~1 KB each; with at most 12 hits the
+  agent's context stays small. `with_images=false` gives text only.
+- **The model loads in a background thread at startup.** The MCP handshake stays ~1.5 s, and by
+  the first question CLIP is ready (the first call took 36 s without warm-up, 0.7 s with it).
+- **Tool descriptions and server instructions are part of the interface:** they tell the agent
+  that CLIP wants English, visual descriptions, and what a good score looks like.
+- **stdout is the protocol.** Logs go to stderr only; `httpx` request logs are muted.
+
+## Deployment (Render + ONNX)
+
+- **Render, not HF Spaces.** In 2026 HF made Docker/Gradio Spaces on free CPU a PRO feature.
+  Render's free web service is free without a card but has 512 MB RAM and 0.1 CPU.
+- **CLIP text encoder on ONNX Runtime, no torch on the server.** The server only embeds queries,
+  so the text tower alone is exported (`scripts/export_onnx.py`). Checked: tokens identical to
+  open_clip on 2,000 captions, cosine to torch ≥ 0.999996, Recall@K unchanged.
+- **fp16, not int8.** Dynamic int8 broke the vectors (cosine 0.77), weight-only int8 kept them
+  but ran 3x slower, int4 lost quality (0.98). ~100 MB of the model is the token-embedding
+  table, which matmul quantization doesn't touch. fp16 halves the file with the same vectors.
+- **ORT tuned for memory:** no memory arena, basic graph optimization. ~230 MB for the encoder
+  process instead of ~470 MB, for ~10–20 ms more per query.
+- **Light HTML page instead of Gradio on the server** (`SVS_UI_KIND=html`); Gradio stays the
+  local UI. The `api` extra no longer pulls Gradio (`ui` extra).
+- **One container: API + page + MCP (`/mcp`, streamable HTTP, stateless).** MCP routes join the
+  FastAPI app; its session manager runs in the app's lifespan. Host check allows localhost and
+  `RENDER_EXTERNAL_HOSTNAME`.
+- **Assets from a private HF dataset on start** (model + thumbnails + manifests), so the image
+  holds no data. Two HF tokens: write on the laptop, read-only on the server.
+- **No source videos in the cloud:** `clip_url` is empty when the file isn't there, and the page
+  shows the thumbnail instead of a player.
+- **Global rate limit** (`SVS_SEARCH_RATE_PER_MINUTE`, 429 above it) protects the free CPU and
+  Qdrant quota. `/healthz` for the platform's checks doesn't call Qdrant.
