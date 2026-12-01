@@ -147,8 +147,10 @@ Claude Desktop (`claude_desktop_config.json`):
 ## Deploy (free)
 
 The demo runs on Render's free tier (Docker, 512 MB, no torch: CLIP text encoder on ONNX) with
-Qdrant Cloud; `render.yaml` describes the service. See
-[`docs/deployment.md`](docs/deployment.md#how-to-deploy-render-free).
+Qdrant Cloud; `render.yaml` describes the service. The React UI is on Cloudflare Pages and the
+source videos in a private Cloudflare R2 bucket, played through signed links. See
+[`docs/deployment.md`](docs/deployment.md#how-to-deploy-render-free) and
+[the Pages + R2 section](docs/deployment.md#web-ui-on-cloudflare-pages-videos-in-r2).
 
 ## Configuration
 

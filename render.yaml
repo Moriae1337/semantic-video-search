@@ -17,3 +17,11 @@ services:
         sync: false
       - key: HF_TOKEN  # read-only token: fetches the private assets
         sync: false
+      - key: SVS_CORS_ORIGINS  # the Cloudflare Pages URL of the web UI
+        sync: false
+      - key: SVS_R2_ENDPOINT  # https://<account_id>.r2.cloudflarestorage.com
+        sync: false
+      - key: SVS_R2_ACCESS_KEY_ID  # R2 token with Object Read only
+        sync: false
+      - key: SVS_R2_SECRET_ACCESS_KEY
+        sync: false

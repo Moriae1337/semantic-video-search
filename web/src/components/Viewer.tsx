@@ -69,20 +69,25 @@ export function Viewer({ result, rank, total, onClose, onStep, style }: Props) {
       aria-label={`Result ${rank}: ${title}`}
     >
       <div className="viewer__stage">
-        <video
-          key={result.segment_id} // a different moment is a different element, not a re-seek
-          ref={video}
-          className="viewer__video"
-          src={result.clip_url}
-          poster={result.thumbnail_url}
-          controls
-          autoPlay
-          playsInline
-          preload="metadata"
-          onLoadedMetadata={clampToSegment}
-          onTimeUpdate={stopAtEnd}
-          onPlay={replayFromStart}
-        />
+        {result.clip_url ? (
+          <video
+            key={result.segment_id} // a different moment is a different element, not a re-seek
+            ref={video}
+            className="viewer__video"
+            src={result.clip_url}
+            poster={result.thumbnail_url}
+            controls
+            autoPlay
+            playsInline
+            preload="metadata"
+            onLoadedMetadata={clampToSegment}
+            onTimeUpdate={stopAtEnd}
+            onPlay={replayFromStart}
+          />
+        ) : (
+          // No source video on this server: the frame that matched, not a dead player.
+          <img className="viewer__video" src={result.thumbnail_url} alt="" />
+        )}
       </div>
 
       <div className="viewer__side">
@@ -122,14 +127,18 @@ export function Viewer({ result, rank, total, onClose, onStep, style }: Props) {
         </dl>
 
         {/* The source file, from the start: the fragment is dropped on purpose. */}
-        <a
-          className="button viewer__open"
-          href={result.clip_url.split("#")[0]}
-          target="_blank"
-          rel="noreferrer"
-        >
-          See the whole video ↗
-        </a>
+        {result.clip_url ? (
+          <a
+            className="button viewer__open"
+            href={result.clip_url.split("#")[0]}
+            target="_blank"
+            rel="noreferrer"
+          >
+            See the whole video ↗
+          </a>
+        ) : (
+          <p className="viewer__dim">The source video is not available on this server.</p>
+        )}
 
         <div className="viewer__nav">
           <button type="button" className="button" onClick={() => onStep(-1)} disabled={rank === 1}>

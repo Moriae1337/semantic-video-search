@@ -67,13 +67,27 @@ class Settings(BaseSettings):
     search_rate_per_minute: int = Field(
         default=0, ge=0, description="Max searches per minute for the whole server, 0 = no limit"
     )
+    cors_origins: str = Field(
+        default="", description="Comma-separated origins allowed to call the API (the web UI's)"
+    )
+
+    # source videos in Cloudflare R2 (S3 API), played through short-lived signed links
+    r2_endpoint: str | None = Field(
+        default=None, description="https://<account_id>.r2.cloudflarestorage.com"
+    )
+    r2_bucket: str = "svs-videos"
+    r2_access_key_id: str | None = None
+    r2_secret_access_key: SecretStr | None = Field(
+        default=None, description="R2 API token secret; keep it in .env, never in git"
+    )
+    clip_link_ttl: int = Field(default=3600, ge=60, description="Signed video link lifetime, s")
 
     # web UI (zone D3)
     web_dir: Path | None = Field(
         default=Path("web/dist"), description="Built TypeScript UI; served at / when it exists"
     )
 
-    @field_validator("qdrant_path", "qdrant_url", mode="before")
+    @field_validator("qdrant_path", "qdrant_url", "r2_endpoint", "r2_access_key_id", mode="before")
     @classmethod
     def _empty_is_unset(cls, v):
         """`SVS_QDRANT_PATH=` (empty) means "not set", e.g. to override .env and use the cloud."""
@@ -98,6 +112,14 @@ class Settings(BaseSettings):
     def model_tag(self) -> str:
         """Model id stored in the Qdrant payload, e.g. 'ViT-B-32/laion2b_s34b_b79k'."""
         return f"{self.model_name}/{self.model_pretrained}"
+
+    @property
+    def r2_enabled(self) -> bool:
+        return bool(self.r2_endpoint and self.r2_access_key_id and self.r2_secret_access_key)
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip()]
 
     @property
     def collection_name(self) -> str:

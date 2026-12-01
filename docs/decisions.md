@@ -210,3 +210,21 @@ Short log: what was decided and why. Newest at the bottom.
   shows the thumbnail instead of a player.
 - **Global rate limit** (`SVS_SEARCH_RATE_PER_MINUTE`, 429 above it) protects the free CPU and
   Qdrant quota. `/healthz` for the platform's checks doesn't call Qdrant.
+
+## Deployment (Cloudflare Pages + R2)
+
+- **UI on Pages, API stays on Render.** Pages serves static files only; Cloudflare's Python
+  Workers have 128 MB and can't run ONNX Runtime + the Qdrant client. The UI calls the API
+  cross-origin (`VITE_API_BASE_URL` at build time, `SVS_CORS_ORIGINS` on the API, GET/POST only).
+- **Videos in a private R2 bucket, not public.** MSR-VTT is not ours to redistribute. The API
+  hands out `/clip/<video_id>`, a stable link that redirects to a presigned URL living
+  `SVS_CLIP_LINK_TTL` (1 h). Stable, so links in chat/MCP answers don't rot; short-lived
+  underneath, so the bucket can't be crawled. R2 over S3: 10 GB free (we need 6.7) and no
+  egress fees, which is what video playback costs elsewhere.
+- **Signing by hand (SigV4, stdlib), not boto3, on the server.** Importing boto3 + a client
+  costs +42 MB (measured) on a 512 MB server already at ~480 MB. Presigning is an HMAC chain, no
+  network; ~40 lines, checked against the AWS docs example and byte-for-byte against boto3.
+  boto3 stays for uploading (`scripts/upload_videos.py`, our machine, extra `r2`).
+- **Keys by video id** (`videos/<video_id>.mp4`), not by file name: ids are what the index knows.
+- **No uploads on the deployed UI.** `/health` reports `uploads: false` without PyAV, and the UI
+  hides the tab instead of failing with 503.

@@ -19,6 +19,9 @@ export function App() {
   const { health, offline, problem, checked, check } = useHealth();
   const onIndexed = useCallback(() => void check(), [check]); // a new video changes the count
   const { jobs, busy: processing, add, refresh: refreshJobs } = useJobs(onIndexed);
+  // The deployed server only searches; locally (or when unknown yet) uploads are offered.
+  const canUpload = health?.uploads !== false;
+  const view: Mode = canUpload ? mode : "search";
 
   function show(next: Mode) {
     setMode(next);
@@ -111,27 +114,29 @@ export function App() {
           on screen and get the segments that match, with timestamps.
         </p>
 
-        <nav className="tabs" aria-label="What to do">
-          <button
-            type="button"
-            className="tab"
-            aria-current={mode === "search"}
-            onClick={() => show("search")}
-          >
-            Search
-          </button>
-          <button
-            type="button"
-            className="tab"
-            aria-current={mode === "upload"}
-            onClick={() => show("upload")}
-          >
-            Add a video
-            {processing ? <span className="tab__dot" title="A video is being processed" /> : null}
-          </button>
-        </nav>
+        {canUpload ? (
+          <nav className="tabs" aria-label="What to do">
+            <button
+              type="button"
+              className="tab"
+              aria-current={mode === "search"}
+              onClick={() => show("search")}
+            >
+              Search
+            </button>
+            <button
+              type="button"
+              className="tab"
+              aria-current={mode === "upload"}
+              onClick={() => show("upload")}
+            >
+              Add a video
+              {processing ? <span className="tab__dot" title="A video is being processed" /> : null}
+            </button>
+          </nav>
+        ) : null}
 
-        {mode === "search" ? (
+        {view === "search" ? (
           <>
             <SearchBar
               query={query}
@@ -152,7 +157,6 @@ export function App() {
           <UploadPanel jobs={jobs} onUploaded={add} />
         )}
       </main>
-
     </div>
   );
 }
