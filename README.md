@@ -95,8 +95,8 @@ uvicorn svs.api:app --port 8000     # loads CLIP once, connects to Qdrant
   background. `GET /videos/{video_id}` reports `queued | processing | indexing | done | failed`;
 - `GET /health` — model, collection, number of points; http://localhost:8000/docs — OpenAPI.
 
-Only `data/frames` and `data/raw` are served under `/media`. If `.env` points to a local index
-but you want the cloud one, run with `SVS_QDRANT_PATH=` (empty means unset).
+Only `data/frames`, `data/raw` and `data/sample` are served under `/media`. If `.env` points to
+a local index but you want the cloud one, run with `SVS_QDRANT_PATH=` (empty means unset).
 
 ### Working on the UI
 
