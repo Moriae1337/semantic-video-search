@@ -87,3 +87,32 @@ What this means:
 - **`hnsw_ef` is the speed/accuracy knob.** Higher means more candidates checked, closer to
   exact, and slower. At this size it costs almost nothing, so a high value (128–256) is the
   right default for our data.
+
+## Pipeline speed on a laptop, CPU only (2026-12-01)
+
+What the whole pipeline costs with no GPU at all, measured end to end while setting up the demo.
+Machine: Apple M3 Pro, 11 cores, 18 GB, macOS 27.2.1, Python 3.12.6, torch 2.15.0, `SVS_DEVICE`
+resolved to `cpu`. Data: 1,822 MSR-VTT clips (7.4 h, a resumable subset of the 10,000), 5,251
+segments, embedded Qdrant at `data/qdrant`.
+
+| Stage | Measured | Command |
+|---|---|---|
+| Cut into segments, frames, thumbnails | 7.21 h of video in **36.4 s** = 713× realtime, 8 workers | `python -m svs.ingest data/raw/msrvtt/videos --workers 8` |
+| Embed + upsert | 5,251 segments (21,004 frames) in **271.3 s** = 77 frames/s | `python -m svs.index` |
+| Search, end to end through the API | **p50 49 ms** (min 46, max 126; 10 queries, k=12) | `POST /search` |
+| Model load at startup | ~9 s warm; 150.7 s on the first run, which includes the ~600 MB download | `uvicorn svs.api:app` |
+
+How to read these:
+
+- **This is not the A4 benchmark.** There is no controlled worker sweep here: the 8-worker run
+  above and an earlier 4-worker run (452× realtime) used different sets of clips, so they cannot
+  be compared. A4 still needs one fixed set processed at 1, 2, 4 and 8 workers.
+- **Ingestion is not the bottleneck on this hardware.** Cutting 7.21 h of video took 36 s;
+  embedding the result took 271 s. Without a GPU, the model is ~7× the cost of everything zone A
+  does, which is the whole reason the two stages are separate processes.
+- **Don't mix this search latency with the Qdrant Cloud numbers above.** This one is CPU text
+  embedding plus exact search in local mode over 5,251 points, with no network; the 36.4 ms p50
+  is HNSW on a server over 29,234 points, with the round trip included. On CPU the text encoder
+  dominates, not the search.
+- **Everything here ran warm** (Hugging Face cache populated, files in the page cache). A cold
+  first run is slower, most visibly at model load.
