@@ -1,5 +1,7 @@
 # Semantic Video Search
 
+[![CI](https://github.com/Moriae1337/semantic-video-search/actions/workflows/ci.yml/badge.svg)](https://github.com/Moriae1337/semantic-video-search/actions/workflows/ci.yml)
+
 Find moments inside videos with a text query ("a dog running on the beach").
 Videos are cut into segments, frames are embedded with CLIP-like models,
 vectors go to Qdrant, and search returns segments with timestamps.
