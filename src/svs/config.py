@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     segment_seconds: float = Field(default=5.0, gt=0)
     frames_per_segment: int = Field(default=4, ge=1)
     num_workers: int = Field(default=4, ge=1)
+    decode_threads: int = Field(
+        default=0, ge=0, description="FFmpeg threads per video, 0 = auto; 1 = scale by workers"
+    )
     frame_size: int = Field(default=336, ge=32, description="Short side of saved frames, px")
     thumbnail_size: int = Field(default=180, ge=32, description="Short side of thumbnails, px")
     jpeg_quality: int = Field(default=90, ge=1, le=95)

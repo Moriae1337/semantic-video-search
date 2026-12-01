@@ -33,9 +33,13 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
+      - uses: actions/setup-java@v4  # Spark (tests/test_spark_jobs.py)
+        with:
+          distribution: temurin
+          java-version: "17"
       - name: Install (no torch: fast tests use a fake embedder)
         run: |
           uv venv -p ${{ matrix.python }}
-          uv pip install -e ".[ingest,store,api,mcp,r2,dev]"
+          uv pip install -e ".[ingest,store,api,mcp,r2,spark,dev]"
       - name: Tests
         run: uv run --no-sync pytest -m "not slow" -q

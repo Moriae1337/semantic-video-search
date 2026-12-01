@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import logging
+import multiprocessing
 import time
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor, as_completed
@@ -115,7 +116,10 @@ def ingest_folder(
         for p in todo:
             collect(_process_one(p, s))
     else:
-        with ProcessPoolExecutor(max_workers=workers) as pool:
+        # spawn, not fork: forking a process that already runs threads (FFmpeg's, Spark's py4j)
+        # copies their locks in a locked state, and the child can hang in the decoder forever
+        ctx = multiprocessing.get_context("spawn")
+        with ProcessPoolExecutor(max_workers=workers, mp_context=ctx) as pool:
             futures = {pool.submit(_process_one, p, s): p for p in todo}
             for fut in as_completed(futures):
                 try:

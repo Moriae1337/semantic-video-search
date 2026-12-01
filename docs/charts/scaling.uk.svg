@@ -1,0 +1,59 @@
+<svg class="diagram" viewBox="0 0 1100 400" role="img" aria-label="× швидше за реальний час">
+<style>
+    .ax { stroke: var(--line-strong); stroke-width: 1.2; }
+    .grid { stroke: var(--line); stroke-width: 1; }
+    .lbl { fill: var(--muted); font-size: 13px; font-weight: 500; }
+    .ttl { fill: var(--ink); font-size: 14px; font-weight: 600; }
+    .val { fill: var(--ink); font-size: 13px; font-weight: 600; }
+  </style>
+<line class="grid" x1="80" x2="740" y1="340.0" y2="340.0"/>
+<text class="lbl" x="68" y="344.0" text-anchor="end">0×</text>
+<line class="grid" x1="80" x2="740" y1="276.0" y2="276.0"/>
+<text class="lbl" x="68" y="280.0" text-anchor="end">200×</text>
+<line class="grid" x1="80" x2="740" y1="212.0" y2="212.0"/>
+<text class="lbl" x="68" y="216.0" text-anchor="end">400×</text>
+<line class="grid" x1="80" x2="740" y1="148.0" y2="148.0"/>
+<text class="lbl" x="68" y="152.0" text-anchor="end">600×</text>
+<line class="grid" x1="80" x2="740" y1="84.0" y2="84.0"/>
+<text class="lbl" x="68" y="88.0" text-anchor="end">800×</text>
+<line class="grid" x1="80" x2="740" y1="20.0" y2="20.0"/>
+<text class="lbl" x="68" y="24.0" text-anchor="end">1000×</text>
+<text class="lbl" x="80.0" y="362" text-anchor="middle">1</text>
+<text class="lbl" x="245.0" y="362" text-anchor="middle">2</text>
+<text class="lbl" x="410.0" y="362" text-anchor="middle">4</text>
+<text class="lbl" x="575.0" y="362" text-anchor="middle">8</text>
+<text class="lbl" x="740.0" y="362" text-anchor="middle">16</text>
+<line class="ax" x1="80" x2="740" y1="340.0" y2="340.0"/>
+<text class="lbl" x="410.0" y="388" text-anchor="middle">ядра (Spark, local mode)</text>
+<text class="lbl" x="80" y="16">× швидше за реальний час</text>
+<polyline points="80.0,293.1 245.0,246.2 410.0,152.5 537.2,20.0" fill="none" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="3 6"/>
+<line x1="810" x2="844" y1="30" y2="30" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="3 6"/>
+<text class="lbl" x="854" y="34">ідеал (лінійне)</text>
+<polyline points="80.0,295.6 245.0,242.7 410.0,209.2 575.0,188.8 740.0,155.6" fill="none" stroke="var(--warn)" stroke-width="2.6" stroke-dasharray="6 5"/>
+<circle cx="80.0" cy="295.6" r="4.5" fill="var(--warn)"/>
+<circle cx="245.0" cy="242.7" r="4.5" fill="var(--warn)"/>
+<circle cx="410.0" cy="209.2" r="4.5" fill="var(--warn)"/>
+<circle cx="575.0" cy="188.8" r="4.5" fill="var(--warn)"/>
+<circle cx="740.0" cy="155.6" r="4.5" fill="var(--warn)"/>
+<text class="val" x="750.0" y="160.6">576×</text>
+<line x1="810" x2="844" y1="60" y2="60" stroke="var(--warn)" stroke-width="2.6" stroke-dasharray="6 5"/>
+<text class="lbl" x="854" y="64">відео на C: (диск WSL через 9P)</text>
+<polyline points="80.0,261.3 245.0,242.1 410.0,203.7 575.0,167.0 740.0,140.5" fill="none" stroke="var(--accent)" stroke-width="2.6"/>
+<circle cx="80.0" cy="261.3" r="4.5" fill="var(--accent)"/>
+<circle cx="245.0" cy="242.1" r="4.5" fill="var(--accent)"/>
+<circle cx="410.0" cy="203.7" r="4.5" fill="var(--accent)"/>
+<circle cx="575.0" cy="167.0" r="4.5" fill="var(--accent)"/>
+<circle cx="740.0" cy="140.5" r="4.5" fill="var(--accent)"/>
+<text class="val" x="750.0" y="145.5">623×</text>
+<line x1="810" x2="844" y1="90" y2="90" stroke="var(--accent)" stroke-width="2.6"/>
+<text class="lbl" x="854" y="94">відео на Linux-диску</text>
+<polyline points="80.0,293.1 245.0,257.5 410.0,204.5 575.0,140.7 740.0,87.6" fill="none" stroke="var(--good)" stroke-width="2.6"/>
+<circle cx="80.0" cy="293.1" r="4.5" fill="var(--good)"/>
+<circle cx="245.0" cy="257.5" r="4.5" fill="var(--good)"/>
+<circle cx="410.0" cy="204.5" r="4.5" fill="var(--good)"/>
+<circle cx="575.0" cy="140.7" r="4.5" fill="var(--good)"/>
+<circle cx="740.0" cy="87.6" r="4.5" fill="var(--good)"/>
+<text class="val" x="750.0" y="92.6">789×</text>
+<line x1="810" x2="844" y1="120" y2="120" stroke="var(--good)" stroke-width="2.6"/>
+<text class="lbl" x="854" y="124">Linux-диск, 1 потік декодера на задачу</text>
+</svg>

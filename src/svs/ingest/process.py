@@ -68,7 +68,7 @@ def process_video(path: str | Path, settings: Settings | None = None) -> Process
             )
         )
 
-    extract_frames(path, requests, quality=s.jpeg_quality)
+    extract_frames(path, requests, quality=s.jpeg_quality, threads=s.decode_threads)
     result = ProcessedVideo(video, segments)
     _write_manifest(result, s)
     return result

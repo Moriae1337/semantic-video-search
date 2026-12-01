@@ -106,7 +106,8 @@ How to read these:
 
 - **This is not the A4 benchmark.** There is no controlled worker sweep here: the 8-worker run
   above and an earlier 4-worker run (452× realtime) used different sets of clips, so they cannot
-  be compared. A4 still needs one fixed set processed at 1, 2, 4 and 8 workers.
+  be compared. The controlled sweep (one fixed set of 2,000 videos at 1–16 cores, Spark against
+  a process pool) is in [`spark.md`](spark.md#measurements).
 - **Ingestion is not the bottleneck on this hardware.** Cutting 7.21 h of video took 36 s;
   embedding the result took 271 s. Without a GPU, the model is ~7× the cost of everything zone A
   does, which is the whole reason the two stages are separate processes.
