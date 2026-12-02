@@ -98,8 +98,19 @@ def _embedder(settings: Settings):
 
     key = f"{settings.model_tag}@{settings.device}"
     if key not in _EMBEDDERS:
+        _EMBEDDERS.clear()  # one model per worker: reused workers would pile models up in VRAM
+        _free_gpu()
         _EMBEDDERS[key] = get_embedder(settings)
     return _EMBEDDERS[key]
+
+
+def _free_gpu() -> None:
+    try:
+        import torch
+    except ImportError:
+        return
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
 
 
 def embed_segments(

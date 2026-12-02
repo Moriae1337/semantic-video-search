@@ -53,7 +53,7 @@ Speed (RTX 5070 Laptop):
 ## Next comparisons
 
 - `frame` vs `segment` vector mode;
-- larger models (ViT-L-14, SigLIP);
+- larger models: done, see [spark.md](spark.md#model-comparison-b4) (ViT-L-14: 27.7 R@1);
 - all 20 captions per clip as queries;
 - segment length.
 
@@ -80,8 +80,8 @@ HNSW returns 92.5% of the exact top-10 points. On video-level quality it loses 0
 
 What this means:
 - **At 29k points the network dominates.** Exact search on the server is ~5 ms slower than
-  HNSW, and the remaining ~34 ms is the round trip. HNSW only starts to matter at millions of
-  points: C4 needs synthetic vectors to show that.
+  HNSW, and the remaining ~34 ms is the round trip. HNSW starts to matter as the index grows:
+  see [spark.md](spark.md#search-at-scale-c4), exact 80 ms vs HNSW 3 ms at 906k vectors.
 - **The server beats local mode 3.5×** even with the network in between (Rust vs Python brute
   force).
 - **`hnsw_ef` is the speed/accuracy knob.** Higher means more candidates checked, closer to

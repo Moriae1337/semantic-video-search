@@ -61,6 +61,10 @@ dev = [
     "pytest>=8.0",
     "ruff>=0.5",
 ]
+# Everything for local work: `pip install -e ".[all]"`. Spark and R2 stay separate.
+all = [
+    "svs[ml,ingest,store,api,ui,mcp,onnx,dev]",
+]
 
 [build-system]
 requires = ["setuptools>=68"]
