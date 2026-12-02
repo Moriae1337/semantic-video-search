@@ -31,6 +31,17 @@ def main(argv: list[str] | None = None) -> None:
     knn.add_argument("-k", type=int, default=10)
     knn.add_argument("--copies", type=int, default=0, help="add N noisy copies of each vector")
 
+    scale = sub.add_parser("scale", help="search latency vs index size on a Qdrant server (C4)")
+    scale.add_argument("--copies", type=int, nargs="+", default=[0, 3, 9, 30])
+    scale.add_argument("--queries", type=int, default=300)
+    scale.add_argument("--ef", type=int, nargs="+", default=[16, 32, 64, 128])
+
+    models = sub.add_parser("models", help="re-embed the lake with other models, R@K (B4)")
+    models.add_argument(
+        "tags", nargs="+", help="open_clip name/pretrained, e.g. ViT-L-14/laion2b_s32b_b82k"
+    )
+    models.add_argument("--embed-partitions", type=int, default=2)
+
     stream = sub.add_parser("stream", help="index videos dropped into a folder")
     stream.add_argument("inbox", type=Path)
     stream.add_argument("--every", default="10 seconds")
@@ -59,6 +70,15 @@ def main(argv: list[str] | None = None) -> None:
             out = jobs.stats_job(spark, s)
         elif args.cmd == "knn":
             out = jobs.knn_job(spark, s, args.queries, args.k, args.copies)
+        elif args.cmd == "scale":
+            from svs.spark.bench import scale_job
+
+            out = scale_job(spark, s, args.copies, args.queries, ef=args.ef,
+                            partitions=spark.sparkContext.defaultParallelism)  # fmt: skip
+        elif args.cmd == "models":
+            from svs.spark.bench import models_job
+
+            out = models_job(spark, s, args.tags, args.embed_partitions)
         else:
             from svs.spark.streaming import run_stream
 

@@ -29,6 +29,12 @@ TEXT = {
         "linux_1thread": "Linux disk, 1 decoder thread per task",
         "stages": "Full run: 10,000 videos, stage by stage",
         "s": "s",
+        "vectors": "vectors in the index",
+        "latency": "ms per query (p50, one query at a time)",
+        "exact": "exact (brute force)",
+        "hnsw": "HNSW",
+        "int8": "HNSW + int8",
+        "recall": "recall",
     },
     "uk": {
         "cores": "ядра (Spark, local mode)",
@@ -39,6 +45,12 @@ TEXT = {
         "linux_1thread": "Linux-диск, 1 потік декодера на задачу",
         "stages": "Повний прогін: 10 000 відео по етапах",
         "s": "с",
+        "vectors": "векторів в індексі",
+        "latency": "мс на запит (p50, по одному запиту)",
+        "exact": "точний (перебір)",
+        "hnsw": "HNSW",
+        "int8": "HNSW + int8",
+        "recall": "recall",
     },
 }
 SERIES = [("mnt_c", "var(--warn)", "6 5"), ("linux_disk", "var(--accent)", ""),
@@ -155,6 +167,69 @@ def stages_svg(report: dict, lang: str) -> str:
     return "\n".join(out)
 
 
+def latency_svg(report: dict, lang: str, ef: int = 128) -> str:
+    """p50 search latency against index size: exact grows with the index, HNSW barely moves."""
+    t = TEXT[lang]
+    sizes = report["sizes"]
+    lines = [("exact", "exact", "var(--warn)", "6 5"), (f"hnsw_ef{ef}", "hnsw", "var(--accent)", ""),
+             (f"int8_ef{ef}", "int8", "var(--good)", "")]  # fmt: skip
+    w, h, left, right, top, bottom = 1100, 400, 80, 360, 24, 60
+    peak = max(s["modes"][k]["p50_ms"] for s in sizes for k, *_ in lines)
+    step = 10 if peak <= 60 else 20 if peak <= 120 else 50
+    ymax = int(math.ceil(peak * 1.15 / step) * step)
+    nmax = sizes[-1]["vectors"]  # linear x: exact search is then a straight line
+    xs = [left + (w - left - right) * s["vectors"] / nmax for s in sizes]
+
+    def y(v: float) -> float:
+        return top + (h - top - bottom) * (1 - v / ymax)
+
+    out = [f'<svg class="diagram" viewBox="0 0 {w} {h}" role="img" aria-label="{t["latency"]}">',
+           STYLE]  # fmt: skip
+    for v in range(0, ymax + 1, step):
+        out.append(
+            f'<line class="grid" x1="{left}" x2="{w - right}" y1="{y(v):.1f}" y2="{y(v):.1f}"/>'
+        )
+        out.append(
+            f'<text class="lbl" x="{left - 12}" y="{y(v) + 4:.1f}" text-anchor="end">{v}</text>'
+        )
+    for x, s in zip(xs, sizes, strict=True):
+        label = f"{s['vectors'] / 1000:.0f}{'тис.' if lang == 'uk' else 'k'}"
+        out.append(
+            f'<text class="lbl" x="{x:.1f}" y="{h - bottom + 22}" text-anchor="middle">{label}</text>'
+        )
+    out.append(f'<line class="ax" x1="{left}" x2="{w - right}" y1="{y(0)}" y2="{y(0)}"/>')
+    out.append(
+        f'<text class="lbl" x="{(left + w - right) / 2}" y="{h - 12}" text-anchor="middle">{t["vectors"]}</text>'
+    )
+    out.append(f'<text class="lbl" x="{left}" y="{top - 8}">{t["latency"]}</text>')
+    lx, ly0 = w - right + 70, top + 10
+    for k, (key, name, color, dash) in enumerate(lines):
+        pts = [(x, s["modes"][key]["p50_ms"]) for x, s in zip(xs, sizes, strict=True)]
+        da = f' stroke-dasharray="{dash}"' if dash else ""
+        poly = " ".join(f"{x:.1f},{y(v):.1f}" for x, v in pts)
+        out.append(
+            f'<polyline points="{poly}" fill="none" stroke="{color}" stroke-width="2.6"{da}/>'
+        )
+        for x, v in pts:
+            out.append(f'<circle cx="{x:.1f}" cy="{y(v):.1f}" r="4.5" fill="{color}"/>')
+        x, v = pts[-1]
+        dy = {"exact": -10, "hnsw": -26}.get(name, -8)
+        out.append(
+            f'<text class="val" x="{x + 10:.1f}" y="{y(v) + dy:.1f}">{v:.1f} ms</text>'.replace(
+                " ms<", " мс<" if lang == "uk" else " ms<"
+            )
+        )
+        rec = sizes[-1]["modes"][key]["recall"]
+        ly = ly0 + 30 * k
+        out.append(
+            f'<line x1="{lx}" x2="{lx + 34}" y1="{ly}" y2="{ly}" stroke="{color}" stroke-width="2.6"{da}/>'
+        )
+        extra = "" if key == "exact" else f" · {t['recall']} {rec * 100:.1f} %"
+        out.append(f'<text class="lbl" x="{lx + 44}" y="{ly + 4}">{t[name]}{extra}</text>')
+    out.append("</svg>")
+    return "\n".join(out)
+
+
 def main() -> None:
     s = get_settings()
     bench = s.data_dir / "bench"
@@ -171,6 +246,12 @@ def main() -> None:
         if report_file.exists():
             report = json.loads(report_file.read_text("utf-8"))
             (OUT / f"stages.{lang}.svg").write_text(stages_svg(report, lang), encoding="utf-8")
+    scale_file = s.data_dir / "lake" / "search_scale.json"
+    if scale_file.exists():
+        scale = json.loads(scale_file.read_text("utf-8"))
+        if len(scale.get("sizes", [])) > 1:
+            for lang in TEXT:
+                (OUT / f"latency.{lang}.svg").write_text(latency_svg(scale, lang), encoding="utf-8")
     print("wrote", sorted(p.name for p in OUT.glob("*.svg")))
 
 

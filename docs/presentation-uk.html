@@ -143,7 +143,6 @@ code, .mono {
 .wordmark__dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
 
 .bar__spacer { flex: 1; }
-.bar__keys { opacity: 0.7; }
 
 .progress {
   position: fixed;
@@ -228,6 +227,9 @@ th { font-weight: 700; color: var(--muted); font-size: 0.86em; text-transform: u
 tbody tr:last-child td { border-bottom: 0; }
 tr.is-ours td { background: var(--accent-soft); font-weight: 600; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+table.compact { font-size: clamp(11px, 1.1vw, 14.5px); }
+table.compact th, table.compact td { padding: 6px 10px; }
+table.compact td:first-child { white-space: nowrap; }
 
 .tag {
   display: inline-block;
@@ -259,12 +261,9 @@ svg.diagram text { font-family: inherit; }
 <!-- 1 ----------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
-    <h1>Знайти момент,<br />а не файл</h1>
-    <p class="lead">Текстовий пошук по відеоархіву, який ніхто не описував. Введіть речення —
-      отримайте ті п’ять секунд, де це відбувається.</p>
-    <p class="muted" style="margin-top:28px">Semantic Video Search · 02.12.2026</p>
-    <p><span class="tag">Зона A · інжест</span><span class="tag">Зона B · ML</span><span
-      class="tag">Зона C · пошук та інфраструктура</span><span class="tag">Зона D · продукт</span></p>
+    <h1>Semantic Video Search</h1>
+    <p class="lead">Пошук по відео за змістом кадрів, а не за назвами чи тегами.</p>
+    <p class="muted" style="margin-top:28px">02.12.2026</p>
   </div>
 </section>
 
@@ -272,21 +271,21 @@ svg.diagram text { font-family: inherit; }
 <section class="slide">
   <div class="inner">
     <span class="stage">1 · Постановка задачі</span>
-    <h2>Відео — єдиний великий тип даних, який не можна grep-нути</h2>
+    <h2>Відео не можна знайти за змістом</h2>
     <div class="grid grid--2">
       <div>
-        <p>40-годинний архів дає комп’ютеру назву файлу, тривалість і мініатюру. Усе, що в ньому
-          насправді відбувається — що, коли і як довго — існує лише як пікселі.</p>
-        <p>Тому «пошук» по відео сьогодні — це пошук по метаданих, які хтось набрав руками. Він
-          працює рівно настільки, наскільки вистачило передбачливості тієї людини, і не далі.</p>
-        <p class="muted">Ніхто не тегує <span class="q">a dog running on the beach</span> у
-          відпустковому ролику — тому ніхто його більше не знайде.</p>
+        <p>Для комп'ютера відеофайл — це назва, тривалість і мініатюра. Що відбувається в кадрі,
+          він не знає: там лише пікселі.</p>
+        <p>Тому пошук по відео сьогодні — це пошук по назвах, описах і тегах, які хтось заповнив
+          вручну. Чого не описали, того не знайти.</p>
+        <p class="muted">Наприклад, ніхто не підписує <span class="q">собака біжить по пляжу</span>
+          у відео з відпустки.</p>
       </div>
       <div class="card">
-        <h3>Чого ми хочемо натомість</h3>
-        <p class="muted">Одне речення на вході — ранжовані <strong>моменти</strong> на виході: це
-          відео, з 01:35 до 01:40, оцінка, мініатюра і кнопка, що стартує саме там.</p>
-        <p class="muted">Без тегів. Без проходу розмітки. Без моделі, навченої на ваших відео.</p>
+        <h3>Що ми робимо</h3>
+        <p class="muted">На вході текстовий запит. На виході список 5-секундних фрагментів:
+          відео, таймкод, оцінка схожості й мініатюра.</p>
+        <p class="muted">Ручна розмітка не потрібна, модель не донавчається на ваших відео.</p>
       </div>
     </div>
   </div>
@@ -296,24 +295,16 @@ svg.diagram text { font-family: inherit; }
 <section class="slide">
   <div class="inner">
     <span class="stage">1 · Для кого це</span>
-    <h2 style="margin-bottom:14px">Власник неописаного архіву на десятки годин</h2>
-    <p class="lead" style="margin-bottom:18px">Не YouTube і не телеканал із відділом
-      субтитрування. Монтажер із роками b-roll, лабораторія із записами сесій, кафедра з чотирма
-      семестрами лекцій.</p>
+    <h2 style="margin-bottom:14px">Кому це потрібно</h2>
+    <p class="lead" style="margin-bottom:18px">Тим, у кого є десятки годин відео без опису і
+      немає людей, щоб його розмітити.</p>
     <div class="grid grid--3">
-      <div class="card"><h3>Знайти кадр для монтажу</h3><p class="muted">Описати його і отримати
-        5-секундні сегменти за релевантністю, з відтворенням із потрібної секунди.</p></div>
-      <div class="card"><h3>Знайти момент у довгому записі</h3><p class="muted">Двогодинна лекція:
-        відповідь — це початок і кінець, а не лекція цілком.</p></div>
-      <div class="card"><h3>Чи є це взагалі в архіві?</h3><p class="muted">Відповідь «так/ні» з
-        доказом замість повного перегляду.</p></div>
-      <div class="card"><h3>Новий файл одразу в пошуку</h3><p class="muted">Завантажити, подивитись
-        на обробку і шукати в тій самій сесії.</p></div>
-      <div class="card"><h3>Шукати приклади в корпусі</h3><p class="muted">Саме це робить наша
-        оцінка якості на 2 990 підписах.</p></div>
-      <div class="card card--flat"><h3 class="accent">Обмеження, з якого все випливає</h3>
-        <p class="muted">Вони нічого не розмічали і не будуть — тож це має працювати
-          <strong>zero-shot</strong>, на одній машині.</p></div>
+      <div class="card"><h3>Монтажер</h3><p class="muted"><span class="q">захід сонця над морем</span></p>
+        <p class="muted">Шукає кадр у своєму архіві b-roll і отримує 5-секундні фрагменти, які відтворюються з потрібної секунди.</p></div>
+      <div class="card"><h3>Дослідницька лабораторія</h3><p class="muted"><span class="q">учасник бере телефон у руки</span></p>
+        <p class="muted">Шукає момент у годинах записів сесій. Відповідь — проміжок часу, а не весь запис.</p></div>
+      <div class="card"><h3>Будь-хто з архівом</h3><p class="muted"><span class="q">чи є в нас кадри зі снігом?</span></p>
+        <p class="muted">Перевіряє, чи це взагалі є в архіві, по мініатюрах, а не переглядаючи години відео.</p></div>
     </div>
   </div>
 </section>
@@ -322,34 +313,37 @@ svg.diagram text { font-family: inherit; }
 <section class="slide">
   <div class="inner">
     <span class="stage">2 · Огляд наявних рішень</span>
-    <h2>Дев’ять рішень, три категорії</h2>
-    <table>
-      <thead><tr><th>Рішення</th><th>Тип</th><th>Сигнали</th><th>Одиниця результату</th>
-        <th class="num">MSR-VTT R@1</th></tr></thead>
+    <h2>Що вже існує</h2>
+    <table class="compact">
+      <thead><tr><th>Рішення</th><th>Тип</th><th>Що аналізує</th><th>Що повертає</th>
+        <th class="num">Точність R@1</th></tr></thead>
       <tbody>
-        <tr class="is-ours"><td>Наше</td><td>власна збірка</td><td>кадри, zero-shot CLIP</td>
-          <td>сегмент 5 с</td><td class="num">23.5</td></tr>
-        <tr><td>Twelve Labs</td><td>комерційне</td><td>візуал + OCR + мовлення + музика</td>
-          <td>момент</td><td class="num">—</td></tr>
-        <tr><td>Google Vertex multimodal</td><td>комерційне</td><td>лише візуал</td>
-          <td>інтервал ≥ 4 с</td><td class="num">—</td></tr>
-        <tr><td>Azure AI Video Indexer</td><td>комерційне</td><td>мовлення, OCR, обличчя, мітки</td>
-          <td>інсайт</td><td class="num">н/д</td></tr>
-        <tr><td>NVIDIA VSS 3.3</td><td>відкрите</td><td>відео + VLM + маршрутизація LLM</td>
-          <td>момент + вердикт</td><td class="num">—</td></tr>
-        <tr><td>Pixeltable</td><td>відкрите</td><td>та модель, якою індексуєте</td><td>кадр</td>
-          <td class="num">н/д</td></tr>
-        <tr><td>Portillo-Quintero 2021</td><td>стаття</td><td>кадри, zero-shot CLIP</td>
-          <td>відео цілком</td><td class="num">21.4</td></tr>
-        <tr><td>CLIP4Clip 2021</td><td>стаття</td><td>кадри + навчена агрегація</td>
-          <td>відео цілком</td><td class="num">43.1 *</td></tr>
-        <tr><td>LanguageBind 2023</td><td>стаття</td><td>відео + аудіо + глибина</td>
-          <td>відео цілком</td><td class="num">42.6</td></tr>
+        <tr class="is-ours"><td>Наше</td><td>наш проєкт</td><td>кадри (CLIP, zero-shot)</td><td>5-секундний фрагмент</td>
+          <td class="num">23.5</td></tr>
+        <tr><td>Twelve Labs</td><td>комерційне</td><td>зображення, текст у кадрі, мова, музика</td><td>фрагмент відео</td>
+          <td class="num">—</td></tr>
+        <tr><td>Google Vertex</td><td>комерційне</td><td>лише зображення</td><td>інтервал від 4 с</td>
+          <td class="num">—</td></tr>
+        <tr><td>Azure Video Indexer</td><td>комерційне</td><td>мова, текст у кадрі, обличчя, мітки</td><td>мітки з таймкодами</td>
+          <td class="num">—</td></tr>
+        <tr><td>NVIDIA VSS</td><td>відкрите</td><td>відео + мовна модель</td><td>фрагмент і текстова відповідь</td>
+          <td class="num">—</td></tr>
+        <tr><td>Pixeltable</td><td>відкрите</td><td>модель на ваш вибір</td><td>кадр</td>
+          <td class="num">—</td></tr>
+        <tr><td>Portillo-Quintero 2021</td><td>стаття</td><td>кадри (CLIP, zero-shot)</td><td>відео цілком</td>
+          <td class="num">21.4</td></tr>
+        <tr><td>CLIP4Clip 2021</td><td>стаття</td><td>кадри + навчене об'єднання</td><td>відео цілком</td>
+          <td class="num">43.1 *</td></tr>
+        <tr><td>LanguageBind 2023</td><td>стаття</td><td>відео, звук, глибина</td><td>відео цілком</td>
+          <td class="num">42.6 **</td></tr>
       </tbody>
     </table>
-    <p class="footnote">* донавчено на MSR-VTT і виміряно на легшому спліті 1k-A — та сама
-      zero-shot модель дає 31.2 на 1k-A і 21.4 на Full. Спліт визначає число. Повний огляд:
-      <code>docs/existing-solutions.md</code></p>
+    <p class="footnote">R@1 — частка запитів, для яких правильне відео стоїть першим у видачі
+      (у нас — серед 2 990 відео). — результату на MSR-VTT не публікують. * Модель донавчали саме
+      на MSR-VTT і перевіряли серед 1 000 відео, а це легше: zero-shot CLIP дає 31.2 серед 1 000 і
+      21.4 серед 2 990. ** Не вказано, серед скількох відео перевіряли.</p>
+    <p style="margin-top:10px">Комерційні сервіси повертають моменти, але закриті й платні.
+      Статті відкриті, але шукають відео цілком. Ми робимо відкритий пошук саме моментів.</p>
   </div>
 </section>
 
@@ -357,35 +351,24 @@ svg.diagram text { font-family: inherit; }
 <section class="slide">
   <div class="inner">
     <span class="stage">2 · Висновки з огляду</span>
-    <h2>Що ми взяли, а від чого відмовилися</h2>
+    <h2>Що взяли з огляду, а що ні</h2>
     <div class="grid grid--2">
       <div class="card card--good">
         <h3>Взяли</h3>
         <ul>
-          <li><strong>Zero-shot CLIP</strong> — Portillo-Quintero показують робочу систему взагалі
-            без навчання.</li>
-          <li><strong>Середнє з векторів кадрів</strong> — CLIP4Clip виміряли альтернативу:
-            навчений агрегатор дає ~1.4 R@1 ціною повного циклу навчання.</li>
-          <li><strong>Моменти з таймкодами</strong> — усі комерційні продукти повертають
-            початок і кінець.</li>
-          <li><strong>Індексація інтервалами</strong> — Google робить той самий вибір,
-            <code>intervalSec</code> як ручка «ціна/якість».</li>
-          <li><strong>Векторна БД за інтерфейсом</strong> — усі відокремлюють «порахувати
-            вектори» від «шукати по векторах».</li>
+          <li><strong>Zero-shot CLIP.</strong> Стаття Portillo-Quintero показала, що він працює без жодного навчання.</li>
+          <li><strong>Середнє векторів кадрів.</strong> Навчене об'єднання з CLIP4Clip дає лише +1.4 до R@1, а потребує навчання.</li>
+          <li><strong>Фрагменти з таймкодами.</strong> Twelve Labs і Azure Video Indexer теж повертають момент, а не весь файл.</li>
+          <li><strong>Векторна база окремо від моделі.</strong> Модель можна замінити, не чіпаючи пошук.</li>
         </ul>
       </div>
       <div class="card card--bad">
-        <h3>Відмовилися</h3>
+        <h3>Не взяли</h3>
         <ul>
-          <li><strong>Аудіо та OCR</strong> — це другий конвеєр для іншого типу запитів. Наша
-            найбільша відома прогалина, названа вголос.</li>
-          <li><strong>Донавчання на бенчмарку</strong> — дає R@1 на MSR-VTT і нічого на власному
-            відео користувача.</li>
-          <li><strong>Відеонативні моделі</strong> — правильна відповідь для руху, неправильний
-            розмір для ноутбука.</li>
-          <li><strong>Керований API</strong> — курс вимагає побудувати конвеєр самим.</li>
-          <li><strong>Агентний шар</strong> — два датацентрові GPU заради перевірки, яку ми не
-            можемо оцінити.</li>
+          <li><strong>Звук і текст у кадрі.</strong> Це окремий конвеєр, ми його не робили. Це наша головна прогалина.</li>
+          <li><strong>Донавчання на MSR-VTT.</strong> Покращує результат на цьому датасеті, але не на чужому архіві.</li>
+          <li><strong>Великі відеомоделі.</strong> Краще розуміють рух, але потребують набагато більше обчислень, ніж у нас є.</li>
+          <li><strong>Готові хмарні сервіси.</strong> Закриті й платні, а конвеєр ми мали побудувати самі.</li>
         </ul>
       </div>
     </div>
@@ -396,27 +379,26 @@ svg.diagram text { font-family: inherit; }
 <section class="slide">
   <div class="inner">
     <span class="stage">3 · Датасет</span>
-    <h2>MSR-VTT — бо його підписи вже є ground truth</h2>
+    <h2>MSR-VTT: підписи до відео вже написали люди</h2>
     <div class="grid grid--4" style="margin-bottom:22px">
       <div class="card"><div class="stat">10 000<small>кліпів</small></div></div>
       <div class="card"><div class="stat">41 год<small>відео, 6.5 ГБ</small></div></div>
       <div class="card"><div class="stat">20<small>підписів на кліп</small></div></div>
-      <div class="card"><div class="stat">29 234<small>сегменти в індексі</small></div></div>
+      <div class="card"><div class="stat">29 234<small>фрагменти в індексі</small></div></div>
     </div>
     <div class="grid grid--2">
       <div>
-        <p><strong>Чому саме він.</strong> Кожен кліп має 20 людських підписів, тож оцінка якості
-          не потребує нашої розмітки: запит — це підпис, правильна відповідь — його кліп. Це ще й
-          стандартний бенчмарк, тож наші числа стоять поруч з опублікованими.</p>
-        <p class="muted">Завантажується скриптом <code>scripts/download_dataset.py</code> із
-          зафіксованого дзеркала Hugging Face, потоком із віддаленого архіву через range-запити —
-          без 6.5 ГБ зіпу на диску, а повторний запуск пропускає готове.</p>
+        <p>До кожного кліпу люди написали 20 підписів. Підпис — це запит, а його кліп — правильна
+          відповідь, тому якість можна виміряти без власної розмітки. Це відомий бенчмарк, тож наші
+          числа можна порівняти з опублікованими.</p>
+        <p class="muted">Завантажуємо нашим скриптом з Hugging Face. Архів читаємо частинами по
+          мережі, тож 6.5 ГБ zip не треба зберігати на диску.</p>
       </div>
       <div class="card card--flat">
-        <h3>Чого ми не робимо ніколи</h3>
-        <p class="muted">Не перезаливаємо відео. MSR-VTT — дослідницький датасет, не наш, щоб його
-          поширювати: кожен запускає скрипт, а публічне демо віддає лише похідні дані — вектори і
-          мініатюри.</p>
+        <h3>Відео не публікуємо</h3>
+        <p class="muted">MSR-VTT — дослідницький датасет, поширювати його ми не маємо права.
+          Кожен завантажує його сам. Демо тримає копію в приватному сховищі й показує лише знайдені
+          фрагменти за посиланнями, що діють годину.</p>
       </div>
     </div>
   </div>
@@ -538,8 +520,8 @@ svg.diagram text { font-family: inherit; }
       <text class="s" x="766" y="392">еталон для recall індексу HNSW</text>
     </svg>
     <p class="footnote">Озеро — контракт між етапами: декодування можна перезапустити без GPU,
-      етап GPU — без декодування, а SQL і kNN читають ті самі файли. Зламане відео стає рядком з
-      <code>ok = false</code>, а не падінням усього job.</p>
+      етап GPU — без декодування, а SQL і kNN читають ті самі файли. Зламане відео стає рядком
+      із позначкою про помилку, а не падінням усього job.</p>
   </div>
 </section>
 
@@ -630,7 +612,7 @@ svg.diagram text { font-family: inherit; }
     <div class="grid grid--2">
       <div>
         <ul>
-          <li><strong>open_clip, <code>ViT-B-32 / laion2b_s34b_b79k</code></strong> — 512-вимірні
+          <li><strong>open_clip, ViT-B-32 (LAION-2B)</strong> — 512-вимірні
             L2-нормовані вектори, косинус. Перехід на SigLIP чи ViT-L — два рядки конфігу.</li>
           <li><strong>Фіксовані сегменти по 5 с</strong>, 4 кадри в центрах підінтервалів — кадр
             ніколи не потрапляє на склейку.</li>
@@ -724,8 +706,8 @@ svg.diagram text { font-family: inherit; }
       <text class="s" x="992" y="300">top-K моментів</text>
       <text class="s" x="992" y="318">із таймкодами</text>
     </svg>
-    <p class="footnote">Шов, який має значення: <code>VectorStore</code> — це протокол, тож заміна
-      Qdrant на FAISS — це клас, а не переписування. А <code>open_clip</code> означає, що новий
+    <p class="footnote">Шов, який має значення: векторна база сховується за одним
+      інтерфейсом, тож заміна Qdrant на FAISS — це новий клас, а не переписування, а новий
       енкодер — це зміна конфігу.</p>
   </div>
 </section>
@@ -738,16 +720,16 @@ svg.diagram text { font-family: inherit; }
     <div class="grid grid--4">
       <div class="card"><h3>Веб-інтерфейс</h3><p class="muted">Пошук, вибір K, мініатюри, оцінки,
         таймкоди. Результат відкриває плеєр під своїм рядком і зупиняється в кінці сегмента.</p></div>
-      <div class="card"><h3>Завантаження</h3><p class="muted"><code>POST /videos</code> одразу
-        віддає 202, фоновий воркер ріже, рахує вектори і пише в індекс. Шукається в тій самій
+      <div class="card"><h3>Завантаження</h3><p class="muted">Завантаження одразу
+        повертає відповідь, фоновий воркер ріже, рахує вектори і пише в індекс. Шукається в тій самій
         сесії.</p></div>
-      <div class="card"><h3>REST + Gradio</h3><p class="muted">OpenAPI на <code>/docs</code> і
-        сторінка Gradio на <code>/ui</code> для машини без Node.</p></div>
+      <div class="card"><h3>REST + Gradio</h3><p class="muted">Документація OpenAPI і
+        сторінка Gradio для машини без Node.</p></div>
       <div class="card"><h3>MCP</h3><p class="muted">Той самий пошук як інструменти для
         AI-агента: він сам формулює запит англійською і дивиться мініатюри.</p></div>
     </div>
     <p class="footnote" style="margin-top:22px">Відтворення без нарізки кліпів і без зайвого
-      сховища: вихідне відео плюс медіафрагмент <code>#t=start,end</code> через HTTP range-запити.
+      сховища: вихідне відео плюс медіафрагмент із часом початку й кінця через HTTP range-запити.
       Розгорнуто безкоштовно на Render із текстовим енкодером на ONNX; робота GPU відбувається
       один раз, на наших машинах.</p>
   </div>
@@ -780,8 +762,7 @@ svg.diagram text { font-family: inherit; }
     </table>
     <div class="grid grid--2" style="margin-top:20px">
       <p class="muted" style="margin:0">Протокол: запит — перший людський підпис кожного з 2 990
-        тестових кліпів, правильна відповідь — його кліп, оцінка кліпу — його найкращий сегмент.
-        Відтворюється командою <code>python -m svs.evaluate --gallery test</code>.</p>
+        тестових кліпів, правильна відповідь — його кліп, оцінка кліпу — його найкращий сегмент.</p>
       <p class="muted" style="margin:0"><strong>Спочатку читайте колонку «галерея», і лише потім
         числа.</strong> Та сама zero-shot модель дає 31.2 на 1k-A і 21.4 на Full. Наші 16.0 —
         найчесніше число: це те, що отримує користувач, коли конкурують ще 7 010 кліпів.</p>
@@ -790,6 +771,35 @@ svg.diagram text { font-family: inherit; }
 </section>
 
 <!-- 14 ---------------------------------------------------------------- -->
+<section class="slide">
+  <div class="inner">
+    <span class="stage">Результати · порівняння моделей</span>
+    <h2>Більша модель знаходить більше, але індексує в 8 разів довше</h2>
+    <table class="compact">
+      <thead><tr><th>Модель</th><th class="num">Параметри</th><th class="num">Вектор</th>
+        <th class="num">R@1</th><th class="num">R@10</th><th class="num">Індексація 41 год (GPU)</th>
+        <th class="num">Індекс</th></tr></thead>
+      <tbody>
+        <tr class="is-ours"><td>ViT-B-32 (наша)</td><td class="num">151M</td><td class="num">512</td>
+          <td class="num">23.5</td><td class="num">53.2</td><td class="num">3.4&nbsp;хв · 577&nbsp;к/с</td><td class="num">57&nbsp;МБ</td></tr>
+        <tr><td>ViT-B-16</td><td class="num">150M</td><td class="num">512</td>
+          <td class="num">26.0</td><td class="num">54.4</td><td class="num">7.8&nbsp;хв · 250&nbsp;к/с</td><td class="num">57&nbsp;МБ</td></tr>
+        <tr><td>SigLIP B-16</td><td class="num">203M</td><td class="num">768</td>
+          <td class="num">25.8</td><td class="num">54.4</td><td class="num">8.8&nbsp;хв · 222&nbsp;к/с</td><td class="num">86&nbsp;МБ</td></tr>
+        <tr><td>ViT-L-14</td><td class="num">428M</td><td class="num">768</td>
+          <td class="num">27.7</td><td class="num">58.3</td><td class="num">27.0&nbsp;хв · 72&nbsp;к/с</td><td class="num">86&nbsp;МБ</td></tr>
+      </tbody>
+    </table>
+    <p class="footnote">Ті самі 2 990 тестових підписів і ті самі кадри для кожної моделі: Spark
+      перезапустив лише етап GPU над озером, жодне відео не декодувалося вдруге. R@1 — серед
+      2 990 відео.</p>
+    <p style="margin-top:10px">ViT-L-14 додає 4.2 пункту R@1 ціною в 8 разів довшої роботи GPU
+      і в 1.5 раза більшого індексу. Для демо лишаємо ViT-B-32; для великого архіву на сервері з
+      GPU краще взяти ViT-L-14.</p>
+  </div>
+</section>
+
+<!-- 15 ---------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <span class="stage">Результати · швидкість і масштаб</span>
@@ -820,13 +830,12 @@ svg.diagram text { font-family: inherit; }
       </tbody>
     </table>
     <p class="footnote">Чесне прочитання: на 29 тис. точок домінує мережа, і HNSW виграє 5 мс.
-      Наближений індекс — це страховка на масштаб, який закладено в дизайн; наступний слайд
-      збільшує галерею за допомогою Spark, а затримка на мільйонах квантизованих векторів ще
-      попереду (C4).</p>
+      Наближений індекс — це страховка на масштаб, який закладено в дизайн; слайд 17
+      збільшує індекс до 906 тис. векторів і показує, де це окупається.</p>
   </div>
 </section>
 
-<!-- 15 ---------------------------------------------------------------- -->
+<!-- 16 ---------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <span class="stage">Результати · точний пошук на масштабі</span>
@@ -836,7 +845,7 @@ svg.diagram text { font-family: inherit; }
         <ul>
           <li><strong>Map:</strong> кожна партиція рахує схожість своїх векторів з усіма
             запитами одним множенням матриць і тримає локальний top-10 на запит.</li>
-          <li><strong>Reduce:</strong> <code>reduceByKey</code> зливає локальні списки в
+          <li><strong>Reduce:</strong> reduceByKey зливає локальні списки в
             глобальний top-10; злиття ще на боці map, тож через shuffle йде лише 10 влучань на
             запит.</li>
           <li><strong>Навіщо:</strong> це еталон, проти якого міряється recall HNSW, і він
@@ -860,7 +869,78 @@ svg.diagram text { font-family: inherit; }
   </div>
 </section>
 
-<!-- 16 ---------------------------------------------------------------- -->
+<!-- 17 ---------------------------------------------------------------- -->
+<section class="slide">
+  <div class="inner">
+    <span class="stage">Результати · пошук на масштабі</span>
+    <h2>У 31 раз більше векторів — і досі 3 мс на запит</h2>
+    <svg class="diagram" style="max-height:34vh" viewBox="0 0 1100 400" role="img" aria-label="мс на запит (p50, по одному запиту)">
+    <style>
+        .ax { stroke: var(--line-strong); stroke-width: 1.2; }
+        .grid { stroke: var(--line); stroke-width: 1; }
+        .lbl { fill: var(--muted); font-size: 13px; font-weight: 500; }
+        .ttl { fill: var(--ink); font-size: 14px; font-weight: 600; }
+        .val { fill: var(--ink); font-size: 13px; font-weight: 600; }
+      </style>
+    <line class="grid" x1="80" x2="740" y1="340.0" y2="340.0"/>
+    <text class="lbl" x="68" y="344.0" text-anchor="end">0</text>
+    <line class="grid" x1="80" x2="740" y1="276.8" y2="276.8"/>
+    <text class="lbl" x="68" y="280.8" text-anchor="end">20</text>
+    <line class="grid" x1="80" x2="740" y1="213.6" y2="213.6"/>
+    <text class="lbl" x="68" y="217.6" text-anchor="end">40</text>
+    <line class="grid" x1="80" x2="740" y1="150.4" y2="150.4"/>
+    <text class="lbl" x="68" y="154.4" text-anchor="end">60</text>
+    <line class="grid" x1="80" x2="740" y1="87.2" y2="87.2"/>
+    <text class="lbl" x="68" y="91.2" text-anchor="end">80</text>
+    <line class="grid" x1="80" x2="740" y1="24.0" y2="24.0"/>
+    <text class="lbl" x="68" y="28.0" text-anchor="end">100</text>
+    <text class="lbl" x="101.3" y="362" text-anchor="middle">29тис.</text>
+    <text class="lbl" x="165.2" y="362" text-anchor="middle">117тис.</text>
+    <text class="lbl" x="292.9" y="362" text-anchor="middle">292тис.</text>
+    <text class="lbl" x="740.0" y="362" text-anchor="middle">906тис.</text>
+    <line class="ax" x1="80" x2="740" y1="340.0" y2="340.0"/>
+    <text class="lbl" x="410.0" y="388" text-anchor="middle">векторів в індексі</text>
+    <text class="lbl" x="80" y="16">мс на запит (p50, по одному запиту)</text>
+    <polyline points="101.3,332.0 165.2,314.8 292.9,276.7 740.0,88.5" fill="none" stroke="var(--warn)" stroke-width="2.6" stroke-dasharray="6 5"/>
+    <circle cx="101.3" cy="332.0" r="4.5" fill="var(--warn)"/>
+    <circle cx="165.2" cy="314.8" r="4.5" fill="var(--warn)"/>
+    <circle cx="292.9" cy="276.7" r="4.5" fill="var(--warn)"/>
+    <circle cx="740.0" cy="88.5" r="4.5" fill="var(--warn)"/>
+    <text class="val" x="750.0" y="78.5">79.6 мс</text>
+    <line x1="810" x2="844" y1="34" y2="34" stroke="var(--warn)" stroke-width="2.6" stroke-dasharray="6 5"/>
+    <text class="lbl" x="854" y="38">точний (перебір)</text>
+    <polyline points="101.3,329.8 165.2,332.6 292.9,331.3 740.0,330.7" fill="none" stroke="var(--accent)" stroke-width="2.6"/>
+    <circle cx="101.3" cy="329.8" r="4.5" fill="var(--accent)"/>
+    <circle cx="165.2" cy="332.6" r="4.5" fill="var(--accent)"/>
+    <circle cx="292.9" cy="331.3" r="4.5" fill="var(--accent)"/>
+    <circle cx="740.0" cy="330.7" r="4.5" fill="var(--accent)"/>
+    <text class="val" x="750.0" y="304.7">2.9 мс</text>
+    <line x1="810" x2="844" y1="64" y2="64" stroke="var(--accent)" stroke-width="2.6"/>
+    <text class="lbl" x="854" y="68">HNSW · recall 85.4 %</text>
+    <polyline points="101.3,333.8 165.2,332.4 292.9,333.1 740.0,331.9" fill="none" stroke="var(--good)" stroke-width="2.6"/>
+    <circle cx="101.3" cy="333.8" r="4.5" fill="var(--good)"/>
+    <circle cx="165.2" cy="332.4" r="4.5" fill="var(--good)"/>
+    <circle cx="292.9" cy="333.1" r="4.5" fill="var(--good)"/>
+    <circle cx="740.0" cy="331.9" r="4.5" fill="var(--good)"/>
+    <text class="val" x="750.0" y="323.9">2.6 мс</text>
+    <line x1="810" x2="844" y1="94" y2="94" stroke="var(--good)" stroke-width="2.6"/>
+    <text class="lbl" x="854" y="98">HNSW + int8 · recall 85.6 %</text>
+    </svg>
+    <div class="grid grid--3" style="margin-top:14px">
+      <div class="card card--flat"><h3>Точний росте разом з індексом</h3><p class="muted">2.5 мс
+        на 29 тис. векторів, 80 мс на 906 тис.: у 31 раз більше даних, у 32 рази довше. На
+        мільйонах це надто повільно.</p></div>
+      <div class="card card--flat"><h3>HNSW майже не змінюється</h3><p class="muted">2–3 мс на
+        будь-якому розмірі. Spark залив 906 тис. векторів із 16 партицій за 113 с, Qdrant
+        побудував граф за 28 с.</p></div>
+      <div class="card card--flat"><h3>Ціна — recall</h3><p class="muted">99 % точного
+        top-10 на 29 тис., 85 % на 906 тис., де в кожного кліпу 30 майже копій. int8 зберігає
+        recall, а пам'яті треба в 4 рази менше.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 18 ---------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <span class="stage">Результати · що не працює</span>
@@ -884,7 +964,7 @@ svg.diagram text { font-family: inherit; }
   </div>
 </section>
 
-<!-- 17 ---------------------------------------------------------------- -->
+<!-- 19 ---------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <span class="stage">Демо</span>
@@ -895,7 +975,7 @@ svg.diagram text { font-family: inherit; }
   </div>
 </section>
 
-<!-- 18 ---------------------------------------------------------------- -->
+<!-- 20 ---------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <span class="stage">Висновки</span>
@@ -910,7 +990,7 @@ svg.diagram text { font-family: inherit; }
             усі комерційні продукти.</li>
           <li><strong>Універсальні компоненти кращі за вертикальні продукти.</strong> Marqo
             заархівував свій open-source рушій просто посеред нашого проєкту;
-            <code>open_clip</code> і Qdrant — ні.</li>
+            open_clip і Qdrant — ні.</li>
           <li><strong>Big data тут справжня:</strong> конвеєр на Spark, що з неструктурованого
             відео створює структуру в Parquet-озері, стрімінг для нових файлів, 5.4× на 16 ядрах і
             точний kNN як MapReduce для перевірки наближеного індексу.</li>
@@ -920,8 +1000,8 @@ svg.diagram text { font-family: inherit; }
         <h3>Що зробили б далі, по порядку</h3>
         <ul>
           <li>Аудіо: транскрипти Whisper як другий індекс, злиття на етапі запиту.</li>
-          <li>Мільйони векторів із квантизацією (C4) і той самий Spark-job на справжньому
-            кластері замість однієї машини.</li>
+          <li>Той самий Spark-job на справжньому кластері замість однієї машини і ViT-L-14 на
+            сервері з GPU.</li>
           <li>Відеонативний енкодер за тим самим швом — для запитів про рух.</li>
           <li>Сегментація за сценами замість фіксованих 5 секунд.</li>
         </ul>
@@ -930,7 +1010,7 @@ svg.diagram text { font-family: inherit; }
   </div>
 </section>
 
-<!-- 19 ---------------------------------------------------------------- -->
+<!-- 21 ---------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <h1>Дякуємо</h1>
@@ -941,7 +1021,6 @@ svg.diagram text { font-family: inherit; }
     class="wordmark__thin">VideoSearch</span></span>
   <span class="bar__spacer"></span>
   <span id="timer" hidden></span>
-  <span class="bar__keys">← → гортати · F на весь екран · T таймер · P друк у PDF</span>
   <span id="count"></span>
 </div>
 <div class="progress" id="progress"></div>

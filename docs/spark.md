@@ -40,6 +40,8 @@ python -m svs.spark stats                                      # Spark SQL over 
 python -m svs.spark knn --queries 500                          # exact top-K vs HNSW
 python -m svs.spark knn --queries 100 --copies 30              # the same at ~900k vectors
 python -m svs.spark stream data/inbox                          # then drop .mp4 files there
+SVS_QDRANT_URL=http://localhost:6333 python -m svs.spark scale   # search latency vs index size
+python -m svs.spark models ViT-L-14/laion2b_s32b_b82k ViT-B-16-SigLIP/webli   # re-embed, compare
 python scripts/bench_spark.py $SVS_DATA_DIR/raw/msrvtt/videos --videos 200 --pool
 ```
 
@@ -160,3 +162,44 @@ a Qdrant server the sink runs in parallel from the executors.
   multiply, so more partitions or machines shorten it.
 - Spark answers a batch; HNSW answers one query (36 ms on Qdrant Cloud, 92.5 % of the exact
   top-10). The kNN job is the ground truth for recall, not a replacement for the index.
+
+### Search at scale (C4)
+
+`python -m svs.spark scale` against a local Qdrant 1.20.3 server: the gallery is grown with
+perturbed copies (0, 3, 9, 30 per vector), Spark upserts it from 16 partitions, Qdrant builds the
+HNSW graph (m = 16, ef_construct = 100) with int8 scalar quantization alongside. 300 test
+captions, top-10, p50 of single queries; recall is against exact search on the same collection.
+Text encoding on the GPU adds 8 ms per query.
+
+![Search latency vs index size](charts/latency.en.svg)
+
+| Vectors | Spark upsert | HNSW build | Exact | HNSW, ef 128 | HNSW + int8, ef 128 |
+|---:|---:|---:|---:|---:|---:|
+| 29,234 | 4.6 s | 2 s | 2.5 ms | 3.2 ms · recall 99.3 % | 2.0 ms · 99.3 % |
+| 116,936 | 13.8 s | 4 s | 8.0 ms | 2.4 ms · 95.5 % | 2.4 ms · 95.3 % |
+| 292,340 | 31.9 s | 6 s | 20.0 ms | 2.8 ms · 92.6 % | 2.2 ms · 93.3 % |
+| 906,254 | 113.5 s | 28 s | 79.6 ms | 2.9 ms · 85.4 % | 2.6 ms · 85.6 % |
+
+- **Exact search is linear:** 31× the vectors, 32× the time. HNSW stays at 2–3 ms.
+- **Recall drops with the copies, not with size alone.** Every clip at 906k has 30
+  near-identical neighbours, so the top-10 is a set of almost-ties; that is a hard case on
+  purpose. At ef 64 recall at 906k falls to 73 %, so ef is the knob to turn as the index grows.
+- **int8 costs nothing here:** same recall (rescoring with 2× oversampling) and 443 MB instead of
+  1,770 MB of vectors at 906k.
+
+### Model comparison (B4)
+
+`python -m svs.spark models <name/pretrained>...` re-runs only stage 2 (CLIP on the GPU) over the
+frames already in the lake, writes `lake/vectors__<collection>`, and scores exact R@K on the 2,990
+test captions (Full split, one caption per video).
+
+| Model | Params | Dim | R@1 | R@5 | R@10 | MedR | Embedding 41 h of video | Index |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| ViT-B-32 / laion2b_s34b_b79k (ours) | 151 M | 512 | 23.5 | 43.5 | 53.2 | 8 | 203 s · 577 frames/s | 57 MB |
+| ViT-B-16 / laion2b_s34b_b88k | 150 M | 512 | 26.0 | 44.8 | 54.4 | 8 | 468 s · 250 frames/s | 57 MB |
+| ViT-B-16-SigLIP / webli | 203 M | 768 | 25.8 | 45.9 | 54.4 | 8 | 528 s · 222 frames/s | 86 MB |
+| ViT-L-14 / laion2b_s32b_b82k | 428 M | 768 | 27.7 | 48.8 | 58.3 | 6 | 1,619 s · 72 frames/s | 86 MB |
+
+ViT-L-14 gains 4.2 points of R@1 for 8× the GPU time and a 1.5× larger index. We keep ViT-B-32
+for the demo (CPU-only hosting, fast indexing); for a large archive on a GPU server ViT-L-14 is
+the better trade, and switching is a config change plus a re-run of stage 2.

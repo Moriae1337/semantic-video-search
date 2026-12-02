@@ -1,30 +1,30 @@
 # What to say (D5)
 
 The spoken script for [`presentation.html`](presentation.html), slide by slide. The demo wording
-is not repeated here — it lives in [`demo-script.md`](demo-script.md) and takes slide 17.
+is not repeated here — it lives in [`demo-script.md`](demo-script.md) and takes slide 19.
 
-**Length.** The per-slide budgets below add up to **~15 minutes of talking plus the 4-minute
-demo — about 19 minutes.** If your slot is 15: drop slides 3, 5 and 12. If it is 10: also drop
-slide 14, cut slide 4 to the split warning alone, and run three demo queries in two minutes. That
+**Length.** The per-slide budgets below add up to **~16:30 of talking plus the 4-minute
+demo — about 20 minutes.** If your slot is 15: drop slides 3, 5, 12 and 14. If it is 10: also
+drop slide 15, cut slide 4 to its last line, and run three demo queries in two minutes. That
 lands near 10:30, which is what rehearsing with the **T** timer in the deck is for. Never drop
-8, 9 or 15: they are the big data part of the course.
+8, 9, 16 or 17: they are the big data part of the course.
 
 **Who speaks.** Per the working agreement each zone owner presents their own zone. Hand over by
 naming the next person — "…and A will tell you where the data comes from" — never in silence.
 
 | Slides | Speaker | Topic |
 |---|---|---|
-| 1–5, 17–19 | **D** | problem, landscape, demo, conclusions |
+| 1–5, 19–21 | **D** | problem, landscape, demo, conclusions |
 | 6–9 | **A** | dataset, the big data aspect, Spark pipeline, scaling |
-| 10, 13, 16 | **B** | model, quality, failures |
-| 11–12, 14–15 | **C** | architecture, system, speed, exact kNN |
+| 10, 13–14, 18 | **B** | model, quality, model comparison, failures |
+| 11–12, 15–17 | **C** | architecture, system, speed, exact kNN, search at scale |
 
 Read it out loud once before the defense. Anything you stumble over, rewrite in your own words —
 a sentence you cannot say naturally is worse than a worse sentence you can.
 
 ---
 
-## 1 · Find the moment, not the file — *D, 0:30*
+## 1 · Semantic Video Search — *D, 0:30*
 
 "Good afternoon. Our project is semantic video search.
 
@@ -34,67 +34,69 @@ thing happens. Not a list of files to open — the moment, with a timestamp and 
 I'll cover the problem and what already exists, then A, B and C will take the data, the model and
 the system, and we'll finish with a live demo."
 
-## 2 · Video is the one large data type you cannot grep — *D, 1:00*
+## 2 · You can't search video by what's in it — *D, 1:00*
 
-"Here's the problem in one sentence: video is the one large data type you cannot grep.
+"The problem first.
 
-A 40-hour archive gives a computer a file name, a duration and a thumbnail. Everything that is
-actually in it — what happens, when, for how long — exists only as pixels.
+To a computer, a video file is a name, a duration and a thumbnail. What actually happens on
+screen is just pixels.
 
-So searching video today means searching metadata that somebody typed by hand. Titles, tags,
-maybe a transcript. That works exactly as far as that person's foresight went, and no further.
-Nobody tags 'a dog running on the beach' in a holiday clip, so nobody ever finds it again.
+So searching video today means searching titles, descriptions and tags that someone typed by
+hand. What nobody described can't be found. Nobody tags 'a dog running on the beach' in a
+holiday video, so that moment is lost.
 
-Which leaves two bad options: watch everything, which doesn't scale past one person-afternoon, or
-guess file names, which fails for anything inside a long recording.
+The other options are to watch everything, which doesn't scale, or to guess file names, which
+doesn't help for a moment inside a long recording.
 
-What we want instead is on the right: one sentence in, ranked moments out. A video, a time range,
-a score, a thumbnail, and a player that starts at the right second. No tags, no labelling pass, no
-model trained on your footage."
+What we do is on the right. You type a query, and you get back a ranked list of five-second clips:
+the video, the timestamp, a similarity score and a thumbnail. Nobody labels anything by hand, and
+the model is not trained on your videos."
 
-## 3 · The owner of an unlabelled archive — *D, 0:45*
+## 3 · Who needs this — *D, 0:45*
 
-"Who is this for? Not YouTube, and not a broadcaster with a captioning department. One level
-below: an editor with years of b-roll, a lab with recorded sessions, a department with four
-semesters of lectures. Large enough to be unusable, small enough that nobody funds a metadata
-team.
+"Who is this for? People with tens of hours of video that nobody described, and nobody to label
+it.
 
-Five use cases, and they share one thing: the query describes what is on screen, the answer is a
-moment, and nobody labelled anything beforehand.
+A video editor looking for 'sunset over the sea' in years of b-roll gets five-second clips that
+play from the right second. A research lab looking for the moment a participant picks up the
+phone gets a time range, not a two-hour recording. And anyone with an archive can check whether
+there is any snow footage at all from thumbnails, instead of watching it all.
 
-That last part is the real constraint. Our user never labelled their footage and never will — so
-whatever we build has to work zero-shot, on arbitrary video, on one machine. Every design
-decision after this slide follows from that sentence."
+In all three, the query describes what is on screen."
 
-## 4 · Nine solutions, three kinds — *D, 1:00*
+## 4 · What already exists — *D, 1:00*
 
 "We reviewed nine solutions: three commercial products, three open-source projects, three papers.
 
-The commercial ones are ahead of us on signals. Twelve Labs embeds visual, speech and music.
-Azure Video Indexer isn't even embedding search — it runs thirty models and searches the
-extracted insights, which makes it better than us at anything spoken, and useless for a query
-nobody wrote down.
+The commercial ones see more than we do. Twelve Labs also uses speech and music. Azure Video
+Indexer doesn't do vector search at all: it runs many models and searches the labels they
+produce, so it is better than us at anything spoken, and finds nothing that nobody said out loud.
 
-The papers are where our numbers come from. Portillo-Quintero 2021 is literally our architecture
-written down: CLIP frames, averaged, cosine similarity, no fine-tuning.
+The papers are where our numbers come from. Portillo-Quintero 2021 is our approach written down:
+CLIP frames, averaged, cosine similarity, no fine-tuning.
 
-One honest warning about this column. CLIP4Clip's 43.1 and our 23.5 are not comparable. They
-measured on a thousand candidate clips, we measured against all 2,990. The *same* zero-shot model
-scores 31.2 on the easy split and 21.4 on the hard one. The split decides the number — we'll come
-back to this when B shows the results."
+A warning about the last column. CLIP4Clip's 43.1 and our 23.5 can't be compared: they measured
+against a thousand candidate clips, we measured against all 2,990. The same zero-shot model
+scores 31.2 on the easier split and 21.4 on ours. B will come back to this with the results.
 
-## 5 · What we took, and what we refused — *D, 0:45*
+So, the line under the table: commercial services return moments but are closed and paid; papers
+are open but return whole videos. We build open search over moments."
+
+## 5 · What we took from the review, and what we didn't — *D, 0:45*
 
 "From that review, this is what we took.
 
-Zero-shot CLIP, because Portillo-Quintero shows it already works without training. Mean of frame
-vectors, because CLIP4Clip measured the alternative and a learned temporal model buys about 1.4
-R@1 for a whole training run. Timestamped moments, because every commercial product returns
-start and end — the papers score whole videos, which is a benchmark convention, not a product.
+Zero-shot CLIP, because Portillo-Quintero showed it works with no training. Averaging the frame
+vectors, because CLIP4Clip's trained alternative adds only about 1.4 points of R@1 and needs a
+training run. Clips with a start and an end, because Twelve Labs and Azure Video Indexer
+also return a moment, not the whole file. And the vector database kept separate from the model, so the model can change without
+touching search.
 
-And what we refused, which matters more. No audio, no OCR, no fine-tuning on the benchmark, no
-managed API, no agentic layer. Each of those is a decision with a reason, not an omission — and
-audio is the one we'd add first.
+What we didn't take. Audio and on-screen text: that is a separate pipeline we did not build, and
+it is our main gap. Fine-tuning on MSR-VTT: it helps on this dataset, not on someone else's
+archive. Large video models: better at motion, but they need far more compute than we
+have. And hosted cloud services:
+closed, paid, and we had to build the pipeline ourselves.
 
 A, over to you for the data."
 
@@ -102,15 +104,16 @@ A, over to you for the data."
 
 "We work on MSR-VTT: ten thousand YouTube clips, about 41 hours, 6.5 gigabytes.
 
-We chose it for one reason above all: every clip comes with twenty human captions. That gives us
-ground truth for free — the query is a caption, the correct answer is the clip it came from. No
-labelling work of ours, and our numbers can sit next to published ones.
+People wrote twenty captions for every clip. A caption is the query and its clip is the correct
+answer, so we can measure quality without labelling anything ourselves. It is a well-known
+benchmark, so our numbers can be compared with published ones.
 
-It downloads with one script, streamed straight out of the remote archive with range requests, so
-there's never a 6.5 GB zip on disk, and re-running skips what's already there.
+We download it from Hugging Face with our script. The archive is read in parts over the network,
+so the 6.5 gigabyte zip never has to be stored on disk.
 
-One thing we never do: re-upload the videos. It's a research dataset, not ours to redistribute.
-Everyone runs the script; the public demo serves only what we derived — vectors and thumbnails."
+We don't publish the videos: it is a research dataset and we have no right to redistribute it.
+Everyone downloads it themselves. The demo keeps a copy in private storage and shows only the
+clips it found, through links that work for one hour."
 
 ## 7 · Four aspects, four numbers — *A, 1:00*
 
@@ -250,7 +253,19 @@ And compare the galleries, not the numbers. CLIP4Clip's 43.1 is fine-tuned on th
 measured against a thousand candidates. Those are two different advantages stacked on top of each
 other."
 
-## 14 · Where the time goes — *C, 0:45*
+## 14 · A bigger model finds more — *B, 0:45*
+
+"Is ViT-B-32 the right model? We tested three more on exactly the same frames: Spark re-ran only
+the GPU stage over the lake, so no video was decoded again.
+
+ViT-L-14 is the best: 27.7 R@1 against our 23.5, and 58 percent in the top ten. But it took 27
+minutes of GPU to index the archive, eight times longer than ViT-B-32, and its vectors are half
+again as large. ViT-B-16 and SigLIP sit in between.
+
+So for the demo we keep ViT-B-32. For a big archive on a GPU server, ViT-L-14 is worth it, and
+switching is a config change."
+
+## 15 · Where the time goes — *C, 0:45*
 
 "Speed, on three stages.
 
@@ -262,9 +277,9 @@ Search: 36 milliseconds at the median on Qdrant Cloud, network round trip includ
 
 And an honest note on that table. At 29,000 points HNSW only beats exact search by 5 milliseconds,
 because the network dominates. The approximate index is insurance for a scale we haven't reached
-yet — and the next slide is how we check it at a bigger scale."
+yet — and the next two slides check it at a bigger scale."
 
-## 15 · Exact kNN as MapReduce — *C, 0:45*
+## 16 · Exact kNN as MapReduce — *C, 0:45*
 
 "One more Spark job, and it checks the index.
 
@@ -283,7 +298,21 @@ HNSW is exactly this comparison.
 It is not a replacement for HNSW: Spark answers a batch, HNSW answers one person in 36
 milliseconds. Different jobs, both needed."
 
-## 16 · Three failure modes — *B, 0:45*
+## 17 · Search at scale — *C, 0:45*
+
+"Last question about scale: what happens to search when the index grows? We loaded the index
+into a local Qdrant server at four sizes, from 29 thousand to 906 thousand vectors, with Spark
+writing from 16 partitions at once.
+
+Exact search grows with the index: 2.5 milliseconds at 29 thousand, 80 at 906 thousand. That is
+linear, and at millions it is too slow for a search box. HNSW stays at 2 to 3 milliseconds at
+every size.
+
+The price is recall. On our real vectors HNSW finds 99 percent of the exact top ten. At 906
+thousand it is 85, because every clip there has 30 almost identical copies, a deliberately hard
+case. And int8 quantization keeps the same recall with four times less memory."
+
+## 18 · Three failure modes — *B, 0:45*
 
 "What fails, and why.
 
@@ -301,14 +330,14 @@ and the top hit is a ballroom dance class. The retrieval is right; the benchmark
 This is why the interface shows a score and a thumbnail and lets you judge, instead of claiming
 an answer."
 
-## 17 · Demo — *D, 4:00*
+## 19 · Demo — *D, 4:00*
 
 Follow [`demo-script.md`](demo-script.md). Opening line:
 
 "Everything you've heard is running right now on ten thousand clips — 41 hours — that nobody
 described. Four queries that work, one that doesn't, and I'll tell you why."
 
-## 18 · What the project shows — *D, 0:45*
+## 20 · What the project shows — *D, 0:45*
 
 "Four conclusions.
 
@@ -326,12 +355,12 @@ And the big data part is real: a Spark pipeline that turns unstructured video in
 lake, streaming for new files, 5.4 times faster on 16 cores with the ceiling explained, and exact
 kNN as MapReduce to check the approximate index.
 
-Next, in order: audio through Whisper as a second index; millions of vectors with quantization,
-and the same Spark job on a real cluster; a
+Next, in order: audio through Whisper as a second index; the same Spark job on a real cluster
+and ViT-L-14 on a GPU server; a
 video-native encoder behind the same seam; and scene-based segmentation instead of fixed five
 seconds."
 
-## 19 · Thank you — *all, Q&A*
+## 21 · Thank you — *all, Q&A*
 
 "Thank you. The demo is still open if you'd like to try a query of your own."
 

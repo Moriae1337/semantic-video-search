@@ -256,4 +256,8 @@ Short log: what was decided and why. Newest at the bottom.
 - **Linux/WSL only.** Spark's local file I/O on native Windows needs Hadoop's `winutils.exe`,
   which only exists as third-party builds. `scripts/setup_spark.sh` sets up WSL; CI runs the
   Spark tests on Ubuntu with Java 17.
-
+- **Keep ViT-B-32 after the model comparison.** ViT-L-14 is +4.2 R@1 but 8x slower to index and
+  too heavy for the CPU-only demo host; it is the choice for a large archive on a GPU server.
+- **One collection, both int8 and float32.** Scalar quantization is stored next to the original
+  vectors; a query picks either with `QuantizationSearchParams(ignore=...)`, so the scale
+  benchmark compares them without a second upload.

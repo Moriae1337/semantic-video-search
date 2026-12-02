@@ -133,7 +133,6 @@ code, .mono {
 .wordmark__dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
 
 .bar__spacer { flex: 1; }
-.bar__keys { opacity: 0.7; }
 
 .progress {
   position: fixed;
@@ -218,6 +217,9 @@ th { font-weight: 700; color: var(--muted); font-size: 0.86em; text-transform: u
 tbody tr:last-child td { border-bottom: 0; }
 tr.is-ours td { background: var(--accent-soft); font-weight: 600; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+table.compact { font-size: clamp(11px, 1.1vw, 14.5px); }
+table.compact th, table.compact td { padding: 6px 10px; }
+table.compact td:first-child { white-space: nowrap; }
 
 .tag {
   display: inline-block;
@@ -249,12 +251,9 @@ svg.diagram text { font-family: inherit; }
 <!-- 1 ----------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
-    <h1>Find the moment,<br />not the file</h1>
-    <p class="lead">Text-to-video search over an archive nobody labelled. Type a sentence, get
-      the five seconds where it happens.</p>
-    <p class="muted" style="margin-top:28px">Semantic Video Search · 02.12.2026</p>
-    <p><span class="tag">Zone A · ingestion</span><span class="tag">Zone B · ML</span><span
-      class="tag">Zone C · search &amp; infra</span><span class="tag">Zone D · product</span></p>
+    <h1>Semantic Video Search</h1>
+    <p class="lead">Search video by what is in the frame, not by titles or tags.</p>
+    <p class="muted" style="margin-top:28px">02.12.2026</p>
   </div>
 </section>
 
@@ -262,21 +261,21 @@ svg.diagram text { font-family: inherit; }
 <section class="slide">
   <div class="inner">
     <span class="stage">1 · Problem statement</span>
-    <h2>Video is the one large data type you cannot grep</h2>
+    <h2>You can't search video by what's in it</h2>
     <div class="grid grid--2">
       <div>
-        <p>A 40-hour archive gives a computer a file name, a duration and a thumbnail. Everything
-          that is actually in it — what happens, when, for how long — exists only as pixels.</p>
-        <p>So “search” over video today is search over metadata somebody typed by hand. It works
-          exactly as far as that person’s foresight went, and no further.</p>
+        <p>To a computer, a video file is a name, a duration and a thumbnail. What happens on
+          screen is just pixels.</p>
+        <p>So video search today means searching titles, descriptions and tags that someone typed
+          by hand. What nobody described can't be found.</p>
         <p class="muted">Nobody tags <span class="q">a dog running on the beach</span> in a
-          holiday clip, so nobody can find it again.</p>
+          holiday video.</p>
       </div>
       <div class="card">
-        <h3>What we want instead</h3>
-        <p class="muted">One sentence in, ranked <strong>moments</strong> out: this video, 01:35
-          to 01:40, a score, a thumbnail, a play button that starts there.</p>
-        <p class="muted">No tags. No labelling pass. No model trained on your footage.</p>
+        <h3>What we do</h3>
+        <p class="muted">A text query in, a ranked list of 5-second clips out: video, timestamp,
+          similarity score and thumbnail.</p>
+        <p class="muted">No manual labelling, no fine-tuning on your videos.</p>
       </div>
     </div>
   </div>
@@ -286,24 +285,16 @@ svg.diagram text { font-family: inherit; }
 <section class="slide">
   <div class="inner">
     <span class="stage">1 · Who it is for</span>
-    <h2 style="margin-bottom:14px">The owner of an unlabelled archive, in tens of hours</h2>
-    <p class="lead" style="margin-bottom:18px">Not YouTube, not a broadcaster with a captioning
-      department. An editor with years of b-roll, a lab with recorded sessions, a department with
-      four semesters of lectures.</p>
+    <h2 style="margin-bottom:14px">Who needs this</h2>
+    <p class="lead" style="margin-bottom:18px">People with tens of hours of video that nobody
+      described, and nobody to label it.</p>
     <div class="grid grid--3">
-      <div class="card"><h3>Find a shot for an edit</h3><p class="muted">Describe it, get 5-second
-        segments ranked, click to play from that second.</p></div>
-      <div class="card"><h3>Locate a moment in a long recording</h3><p class="muted">A two-hour
-        lecture: the answer is a start and an end, not the lecture.</p></div>
-      <div class="card"><h3>Does this appear at all?</h3><p class="muted">A yes/no with evidence
-        instead of a full review.</p></div>
-      <div class="card"><h3>Make a new upload searchable</h3><p class="muted">Drop a file in, watch
-        it process, query it in the same session.</p></div>
-      <div class="card"><h3>Mine a corpus for examples</h3><p class="muted">What our own
-        evaluation does with 2,990 captions.</p></div>
-      <div class="card card--flat"><h3 class="accent">The constraint behind all five</h3>
-        <p class="muted">They never labelled anything and never will — so it has to work
-          <strong>zero-shot</strong>, on one machine.</p></div>
+      <div class="card"><h3>Video editor</h3><p class="muted"><span class="q">sunset over the sea</span></p>
+        <p class="muted">Finds a shot in their b-roll archive as 5-second clips that play from the right second.</p></div>
+      <div class="card"><h3>Research lab</h3><p class="muted"><span class="q">participant picks up the phone</span></p>
+        <p class="muted">Finds a moment in hours of session recordings. The answer is a time range, not the whole recording.</p></div>
+      <div class="card"><h3>Anyone with an archive</h3><p class="muted"><span class="q">do we have any snow footage?</span></p>
+        <p class="muted">Checks whether it is there at all from thumbnails, instead of watching hours of video.</p></div>
     </div>
   </div>
 </section>
@@ -312,34 +303,37 @@ svg.diagram text { font-family: inherit; }
 <section class="slide">
   <div class="inner">
     <span class="stage">2 · Existing solutions</span>
-    <h2>Nine solutions, three kinds</h2>
-    <table>
-      <thead><tr><th>Solution</th><th>Kind</th><th>Signals</th><th>Result unit</th>
-        <th class="num">MSR-VTT R@1</th></tr></thead>
+    <h2>What already exists</h2>
+    <table class="compact">
+      <thead><tr><th>Solution</th><th>Kind</th><th>What it analyses</th><th>What it returns</th>
+        <th class="num">R@1</th></tr></thead>
       <tbody>
-        <tr class="is-ours"><td>Ours</td><td>self-built</td><td>frames, zero-shot CLIP</td>
-          <td>5 s segment</td><td class="num">23.5</td></tr>
-        <tr><td>Twelve Labs</td><td>commercial</td><td>visual + OCR + speech + music</td>
-          <td>moment</td><td class="num">—</td></tr>
-        <tr><td>Google Vertex multimodal</td><td>commercial</td><td>visual only</td>
-          <td>interval ≥ 4 s</td><td class="num">—</td></tr>
-        <tr><td>Azure AI Video Indexer</td><td>commercial</td><td>speech, OCR, faces, labels</td>
-          <td>insight</td><td class="num">n/a</td></tr>
-        <tr><td>NVIDIA VSS 3.3</td><td>open</td><td>video + VLM + LLM routing</td>
-          <td>moment + verdict</td><td class="num">—</td></tr>
-        <tr><td>Pixeltable</td><td>open</td><td>whatever you index with</td><td>frame</td>
-          <td class="num">n/a</td></tr>
-        <tr><td>Portillo-Quintero 2021</td><td>paper</td><td>frames, zero-shot CLIP</td>
-          <td>whole video</td><td class="num">21.4</td></tr>
-        <tr><td>CLIP4Clip 2021</td><td>paper</td><td>frames + learned aggregation</td>
-          <td>whole video</td><td class="num">43.1 *</td></tr>
-        <tr><td>LanguageBind 2023</td><td>paper</td><td>video + audio + depth</td>
-          <td>whole video</td><td class="num">42.6</td></tr>
+        <tr class="is-ours"><td>Ours</td><td>our project</td><td>frames (CLIP, zero-shot)</td><td>5-second clip</td>
+          <td class="num">23.5</td></tr>
+        <tr><td>Twelve Labs</td><td>commercial</td><td>image, on-screen text, speech, music</td><td>video clip</td>
+          <td class="num">—</td></tr>
+        <tr><td>Google Vertex</td><td>commercial</td><td>image only</td><td>interval of 4 s or more</td>
+          <td class="num">—</td></tr>
+        <tr><td>Azure Video Indexer</td><td>commercial</td><td>speech, on-screen text, faces, labels</td><td>labels with timestamps</td>
+          <td class="num">—</td></tr>
+        <tr><td>NVIDIA VSS</td><td>open</td><td>video + language model</td><td>clip and a text answer</td>
+          <td class="num">—</td></tr>
+        <tr><td>Pixeltable</td><td>open</td><td>any model you choose</td><td>frame</td>
+          <td class="num">—</td></tr>
+        <tr><td>Portillo-Quintero 2021</td><td>paper</td><td>frames (CLIP, zero-shot)</td><td>whole video</td>
+          <td class="num">21.4</td></tr>
+        <tr><td>CLIP4Clip 2021</td><td>paper</td><td>frames + trained aggregation</td><td>whole video</td>
+          <td class="num">43.1 *</td></tr>
+        <tr><td>LanguageBind 2023</td><td>paper</td><td>video, audio, depth</td><td>whole video</td>
+          <td class="num">42.6 **</td></tr>
       </tbody>
     </table>
-    <p class="footnote">* fine-tuned on MSR-VTT and measured on the easier 1k-A split — the same
-      zero-shot model scores 31.2 on 1k-A and 21.4 on Full. The split decides the number.
-      Full review: <code>docs/existing-solutions.md</code></p>
+    <p class="footnote">R@1: share of queries where the correct video is ranked first (ours:
+      among 2,990 videos). — no published MSR-VTT result. * Fine-tuned on MSR-VTT and tested
+      among 1,000 videos, which is easier: zero-shot CLIP scores 31.2 among 1,000 and 21.4 among
+      2,990. ** Number of candidate videos not stated.</p>
+    <p style="margin-top:10px">Commercial services return moments but are closed and paid.
+      Papers are open but search whole videos. We build open search over moments.</p>
   </div>
 </section>
 
@@ -347,34 +341,24 @@ svg.diagram text { font-family: inherit; }
 <section class="slide">
   <div class="inner">
     <span class="stage">2 · Conclusions from the review</span>
-    <h2>What we took, and what we refused</h2>
+    <h2>What we took from the review, and what we didn't</h2>
     <div class="grid grid--2">
       <div class="card card--good">
         <h3>Took</h3>
         <ul>
-          <li><strong>Zero-shot CLIP</strong> — Portillo-Quintero shows a usable system with no
-            training at all.</li>
-          <li><strong>Mean of frame vectors</strong> — CLIP4Clip measured the alternative: a
-            learned aggregator buys ~1.4 R@1 and costs a training run.</li>
-          <li><strong>Timestamped moments</strong> — every commercial product returns start/end.</li>
-          <li><strong>Interval indexing</strong> — Google’s API makes the same choice,
-            <code>intervalSec</code> as the price/quality knob.</li>
-          <li><strong>A vector DB behind an interface</strong> — everyone separates “make
-            embeddings” from “search embeddings”.</li>
+          <li><strong>Zero-shot CLIP.</strong> Portillo-Quintero showed it works with no training.</li>
+          <li><strong>Averaging frame vectors.</strong> CLIP4Clip's trained aggregation adds only +1.4 R@1 and needs training.</li>
+          <li><strong>Clips with timestamps.</strong> Twelve Labs and Azure Video Indexer also return a moment, not the whole file.</li>
+          <li><strong>Vector database separate from the model.</strong> The model can change without touching search.</li>
         </ul>
       </div>
       <div class="card card--bad">
-        <h3>Refused</h3>
+        <h3>Didn't take</h3>
         <ul>
-          <li><strong>Audio and OCR</strong> — a second pipeline for a different kind of query.
-            Our biggest known gap, named out loud.</li>
-          <li><strong>Fine-tuning on the benchmark</strong> — buys R@1 on MSR-VTT, nothing on a
-            user’s own footage.</li>
-          <li><strong>Video-native models</strong> — right answer for motion, wrong size for a
-            laptop.</li>
-          <li><strong>A managed API</strong> — the course asks us to build the pipeline.</li>
-          <li><strong>An agentic layer</strong> — two datacentre GPUs for a verification step we
-            cannot evaluate.</li>
+          <li><strong>Audio and on-screen text.</strong> A separate pipeline we did not build. Our main gap.</li>
+          <li><strong>Fine-tuning on MSR-VTT.</strong> Better on this dataset, not on someone else's archive.</li>
+          <li><strong>Large video models.</strong> Better at motion, but need far more compute than we have.</li>
+          <li><strong>Hosted cloud services.</strong> Closed and paid, and we had to build the pipeline ourselves.</li>
         </ul>
       </div>
     </div>
@@ -385,7 +369,7 @@ svg.diagram text { font-family: inherit; }
 <section class="slide">
   <div class="inner">
     <span class="stage">3 · Dataset</span>
-    <h2>MSR-VTT, because the captions are ground truth</h2>
+    <h2>MSR-VTT: people already wrote captions for the videos</h2>
     <div class="grid grid--4" style="margin-bottom:22px">
       <div class="card"><div class="stat">10,000<small>clips</small></div></div>
       <div class="card"><div class="stat">41 h<small>of video, 6.5 GB</small></div></div>
@@ -394,18 +378,17 @@ svg.diagram text { font-family: inherit; }
     </div>
     <div class="grid grid--2">
       <div>
-        <p><strong>Why this one.</strong> Every clip carries 20 human captions, so evaluation
-          needs no labelling of ours: query = caption, correct answer = its clip. It is also a
-          standard benchmark, so our numbers sit next to published ones.</p>
-        <p class="muted">Downloaded with <code>scripts/download_dataset.py</code> from a pinned
-          Hugging Face mirror, streamed out of the remote zip with range requests — no 6.5 GB
-          zip on disk, and re-runs skip finished clips.</p>
+        <p>People wrote 20 captions for every clip. A caption is the query and its clip is the
+          correct answer, so we can measure quality without labelling anything ourselves. It is a
+          well-known benchmark, so our numbers can be compared with published ones.</p>
+        <p class="muted">We download it from Hugging Face with our script. The archive is read in
+          parts over the network, so the 6.5 GB zip never has to be stored on disk.</p>
       </div>
       <div class="card card--flat">
-        <h3>What we never do</h3>
-        <p class="muted">Re-upload the videos. MSR-VTT is a research dataset, not ours to
-          redistribute — everyone runs the script, and the public demo serves derived data only:
-          vectors and thumbnails.</p>
+        <h3>We don't publish the videos</h3>
+        <p class="muted">MSR-VTT is a research dataset and we have no right to redistribute it.
+          Everyone downloads it themselves. The demo keeps a copy in private storage and shows only
+          the clips it found, through links that work for one hour.</p>
       </div>
     </div>
   </div>
@@ -526,7 +509,7 @@ svg.diagram text { font-family: inherit; }
     </svg>
     <p class="footnote">The lake is the contract between stages: decoding can be re-run without
       the GPU, the GPU stage without decoding, and SQL and kNN read the same files. A failed video
-      becomes a row with <code>ok = false</code>, never a failed job.</p>
+      becomes a row marked as failed, never a failed job.</p>
   </div>
 </section>
 
@@ -617,7 +600,7 @@ svg.diagram text { font-family: inherit; }
     <div class="grid grid--2">
       <div>
         <ul>
-          <li><strong>open_clip, <code>ViT-B-32 / laion2b_s34b_b79k</code></strong> — 512-d,
+          <li><strong>open_clip, ViT-B-32 (LAION-2B)</strong> — 512-d,
             L2-normalised, cosine. Switching to SigLIP or ViT-L is two config strings.</li>
           <li><strong>Fixed 5 s segments</strong>, 4 frames at sub-interval centres — a frame
             never lands on a cut.</li>
@@ -711,9 +694,9 @@ svg.diagram text { font-family: inherit; }
       <text class="s" x="992" y="300">top-K moments</text>
       <text class="s" x="992" y="318">+ timestamps</text>
     </svg>
-    <p class="footnote">The seam that matters: <code>VectorStore</code> is a protocol, so FAISS or
-      a hosted index is a class, not a rewrite — and <code>open_clip</code> means a new encoder is
-      a config change.</p>
+    <p class="footnote">The seam that matters: the vector database sits behind one interface, so
+      FAISS or a hosted index is a new class, not a rewrite, and a new encoder is a config
+      change.</p>
   </div>
 </section>
 
@@ -725,15 +708,15 @@ svg.diagram text { font-family: inherit; }
     <div class="grid grid--4">
       <div class="card"><h3>React UI</h3><p class="muted">Search, K selector, thumbnails, scores,
         timestamps. A hit opens a player under its row and stops at the segment end.</p></div>
-      <div class="card"><h3>Upload</h3><p class="muted"><code>POST /videos</code> returns 202,
+      <div class="card"><h3>Upload</h3><p class="muted">An upload returns at once,
         one background worker cuts → embeds → upserts. Searchable in the same session.</p></div>
-      <div class="card"><h3>REST + Gradio</h3><p class="muted">OpenAPI at <code>/docs</code>, a
-        zero-build Gradio page at <code>/ui</code> for a machine with no Node.</p></div>
+      <div class="card"><h3>REST + Gradio</h3><p class="muted">OpenAPI docs and a
+        zero-build Gradio page for a machine with no Node.</p></div>
       <div class="card"><h3>MCP</h3><p class="muted">The same search as tools for an AI agent:
         it writes the English query, reads the thumbnails, picks.</p></div>
     </div>
     <p class="footnote" style="margin-top:22px">Playback with no clip cutting and no extra
-      storage: the source video plus a <code>#t=start,end</code> media fragment, served over HTTP
+      storage: the source video plus a media fragment with the start and end time, served over HTTP
       range requests. Deployed free on Render with a torch-free ONNX text encoder; the GPU work
       happens once, on our machines.</p>
   </div>
@@ -765,8 +748,7 @@ svg.diagram text { font-family: inherit; }
     </table>
     <div class="grid grid--2" style="margin-top:20px">
       <p class="muted" style="margin:0">Protocol: query = the first human caption of each of the
-        2,990 test clips, correct answer = its clip, clip score = its best segment. Reproduce with
-        <code>python -m svs.evaluate --gallery test</code>.</p>
+        2,990 test clips, correct answer = its clip, clip score = its best segment.</p>
       <p class="muted" style="margin:0"><strong>Read the gallery column before the numbers.</strong>
         The same zero-shot model scores 31.2 on 1k-A and 21.4 on Full. Our 16.0 is the honest one:
         it is what a user actually gets, with 7,010 extra clips competing.</p>
@@ -775,6 +757,34 @@ svg.diagram text { font-family: inherit; }
 </section>
 
 <!-- 14 ---------------------------------------------------------------- -->
+<section class="slide">
+  <div class="inner">
+    <span class="stage">Results · model comparison</span>
+    <h2>A bigger model finds more, and indexes 8× slower</h2>
+    <table class="compact">
+      <thead><tr><th>Model</th><th class="num">Parameters</th><th class="num">Vector</th>
+        <th class="num">R@1</th><th class="num">R@10</th><th class="num">Indexing 41 h (GPU)</th>
+        <th class="num">Index</th></tr></thead>
+      <tbody>
+        <tr class="is-ours"><td>ViT-B-32 (ours)</td><td class="num">151M</td><td class="num">512</td>
+          <td class="num">23.5</td><td class="num">53.2</td><td class="num">3.4&nbsp;min · 577&nbsp;f/s</td><td class="num">57&nbsp;MB</td></tr>
+        <tr><td>ViT-B-16</td><td class="num">150M</td><td class="num">512</td>
+          <td class="num">26.0</td><td class="num">54.4</td><td class="num">7.8&nbsp;min · 250&nbsp;f/s</td><td class="num">57&nbsp;MB</td></tr>
+        <tr><td>SigLIP B-16</td><td class="num">203M</td><td class="num">768</td>
+          <td class="num">25.8</td><td class="num">54.4</td><td class="num">8.8&nbsp;min · 222&nbsp;f/s</td><td class="num">86&nbsp;MB</td></tr>
+        <tr><td>ViT-L-14</td><td class="num">428M</td><td class="num">768</td>
+          <td class="num">27.7</td><td class="num">58.3</td><td class="num">27.0&nbsp;min · 72&nbsp;f/s</td><td class="num">86&nbsp;MB</td></tr>
+      </tbody>
+    </table>
+    <p class="footnote">Same 2,990 test captions and the same frames for every model: Spark re-ran
+      only the GPU stage over the lake, no video was decoded again. R@1 among 2,990 videos.</p>
+    <p style="margin-top:10px">ViT-L-14 adds 4.2 points of R@1 for 8× the GPU time and a
+      1.5× larger index. For the demo we keep ViT-B-32; for a large archive on a GPU server,
+      ViT-L-14 is the better trade.</p>
+  </div>
+</section>
+
+<!-- 15 ---------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <span class="stage">Results · speed and scale</span>
@@ -803,13 +813,12 @@ svg.diagram text { font-family: inherit; }
       </tbody>
     </table>
     <p class="footnote">Honest reading: at 29k points the network dominates and HNSW is winning
-      by 5 ms. The approximate index is insurance for the scale the design claims; the next slide
-      grows the gallery with Spark, and latency on millions of quantized vectors is still ahead
-      (C4).</p>
+      by 5 ms. The approximate index is insurance for the scale the design claims; slide 17
+      grows the index to 906k vectors and shows where that pays off.</p>
   </div>
 </section>
 
-<!-- 15 ---------------------------------------------------------------- -->
+<!-- 16 ---------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <span class="stage">Results · exact search at scale</span>
@@ -819,7 +828,7 @@ svg.diagram text { font-family: inherit; }
         <ul>
           <li><strong>Map:</strong> every partition scores its vectors against all queries in one
             matrix multiply and keeps a local top-10 per query.</li>
-          <li><strong>Reduce:</strong> <code>reduceByKey</code> merges the local lists into the
+          <li><strong>Reduce:</strong> reduceByKey merges the local lists into the
             global top-10, combining map-side so only 10 hits per query cross the shuffle.</li>
           <li><strong>Why:</strong> it is the ground truth that HNSW recall is measured against,
             and it scales out by adding partitions, not by building an index.</li>
@@ -842,7 +851,78 @@ svg.diagram text { font-family: inherit; }
   </div>
 </section>
 
-<!-- 16 ---------------------------------------------------------------- -->
+<!-- 17 ---------------------------------------------------------------- -->
+<section class="slide">
+  <div class="inner">
+    <span class="stage">Results · search at scale</span>
+    <h2>31× the vectors, still 3 ms a query</h2>
+    <svg class="diagram" style="max-height:34vh" viewBox="0 0 1100 400" role="img" aria-label="ms per query (p50, one query at a time)">
+    <style>
+        .ax { stroke: var(--line-strong); stroke-width: 1.2; }
+        .grid { stroke: var(--line); stroke-width: 1; }
+        .lbl { fill: var(--muted); font-size: 13px; font-weight: 500; }
+        .ttl { fill: var(--ink); font-size: 14px; font-weight: 600; }
+        .val { fill: var(--ink); font-size: 13px; font-weight: 600; }
+      </style>
+    <line class="grid" x1="80" x2="740" y1="340.0" y2="340.0"/>
+    <text class="lbl" x="68" y="344.0" text-anchor="end">0</text>
+    <line class="grid" x1="80" x2="740" y1="276.8" y2="276.8"/>
+    <text class="lbl" x="68" y="280.8" text-anchor="end">20</text>
+    <line class="grid" x1="80" x2="740" y1="213.6" y2="213.6"/>
+    <text class="lbl" x="68" y="217.6" text-anchor="end">40</text>
+    <line class="grid" x1="80" x2="740" y1="150.4" y2="150.4"/>
+    <text class="lbl" x="68" y="154.4" text-anchor="end">60</text>
+    <line class="grid" x1="80" x2="740" y1="87.2" y2="87.2"/>
+    <text class="lbl" x="68" y="91.2" text-anchor="end">80</text>
+    <line class="grid" x1="80" x2="740" y1="24.0" y2="24.0"/>
+    <text class="lbl" x="68" y="28.0" text-anchor="end">100</text>
+    <text class="lbl" x="101.3" y="362" text-anchor="middle">29k</text>
+    <text class="lbl" x="165.2" y="362" text-anchor="middle">117k</text>
+    <text class="lbl" x="292.9" y="362" text-anchor="middle">292k</text>
+    <text class="lbl" x="740.0" y="362" text-anchor="middle">906k</text>
+    <line class="ax" x1="80" x2="740" y1="340.0" y2="340.0"/>
+    <text class="lbl" x="410.0" y="388" text-anchor="middle">vectors in the index</text>
+    <text class="lbl" x="80" y="16">ms per query (p50, one query at a time)</text>
+    <polyline points="101.3,332.0 165.2,314.8 292.9,276.7 740.0,88.5" fill="none" stroke="var(--warn)" stroke-width="2.6" stroke-dasharray="6 5"/>
+    <circle cx="101.3" cy="332.0" r="4.5" fill="var(--warn)"/>
+    <circle cx="165.2" cy="314.8" r="4.5" fill="var(--warn)"/>
+    <circle cx="292.9" cy="276.7" r="4.5" fill="var(--warn)"/>
+    <circle cx="740.0" cy="88.5" r="4.5" fill="var(--warn)"/>
+    <text class="val" x="750.0" y="78.5">79.6 ms</text>
+    <line x1="810" x2="844" y1="34" y2="34" stroke="var(--warn)" stroke-width="2.6" stroke-dasharray="6 5"/>
+    <text class="lbl" x="854" y="38">exact (brute force)</text>
+    <polyline points="101.3,329.8 165.2,332.6 292.9,331.3 740.0,330.7" fill="none" stroke="var(--accent)" stroke-width="2.6"/>
+    <circle cx="101.3" cy="329.8" r="4.5" fill="var(--accent)"/>
+    <circle cx="165.2" cy="332.6" r="4.5" fill="var(--accent)"/>
+    <circle cx="292.9" cy="331.3" r="4.5" fill="var(--accent)"/>
+    <circle cx="740.0" cy="330.7" r="4.5" fill="var(--accent)"/>
+    <text class="val" x="750.0" y="304.7">2.9 ms</text>
+    <line x1="810" x2="844" y1="64" y2="64" stroke="var(--accent)" stroke-width="2.6"/>
+    <text class="lbl" x="854" y="68">HNSW · recall 85.4 %</text>
+    <polyline points="101.3,333.8 165.2,332.4 292.9,333.1 740.0,331.9" fill="none" stroke="var(--good)" stroke-width="2.6"/>
+    <circle cx="101.3" cy="333.8" r="4.5" fill="var(--good)"/>
+    <circle cx="165.2" cy="332.4" r="4.5" fill="var(--good)"/>
+    <circle cx="292.9" cy="333.1" r="4.5" fill="var(--good)"/>
+    <circle cx="740.0" cy="331.9" r="4.5" fill="var(--good)"/>
+    <text class="val" x="750.0" y="323.9">2.6 ms</text>
+    <line x1="810" x2="844" y1="94" y2="94" stroke="var(--good)" stroke-width="2.6"/>
+    <text class="lbl" x="854" y="98">HNSW + int8 · recall 85.6 %</text>
+    </svg>
+    <div class="grid grid--3" style="margin-top:14px">
+      <div class="card card--flat"><h3>Exact grows with the index</h3><p class="muted">2.5 ms at
+        29k vectors, 80 ms at 906k: 31× the data, 32× the time. At millions, too slow for live
+        search.</p></div>
+      <div class="card card--flat"><h3>HNSW barely moves</h3><p class="muted">2–3 ms at every
+        size. Spark loaded 906k vectors from 16 partitions in 113 s, Qdrant built the graph in
+        28 s.</p></div>
+      <div class="card card--flat"><h3>The price is recall</h3><p class="muted">99 % of the exact
+        top-10 at 29k, 85 % at 906k, where each clip has 30 near-copies. int8 keeps the recall
+        with 4× less memory.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 18 ---------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <span class="stage">Results · what fails</span>
@@ -866,7 +946,7 @@ svg.diagram text { font-family: inherit; }
   </div>
 </section>
 
-<!-- 17 ---------------------------------------------------------------- -->
+<!-- 19 ---------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <span class="stage">Demo</span>
@@ -877,7 +957,7 @@ svg.diagram text { font-family: inherit; }
   </div>
 </section>
 
-<!-- 18 ---------------------------------------------------------------- -->
+<!-- 20 ---------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <span class="stage">Conclusions</span>
@@ -891,7 +971,7 @@ svg.diagram text { font-family: inherit; }
             inside a long file as findable as a short clip — and it is what every commercial
             product returns.</li>
           <li><strong>Generic components beat vertical products.</strong> Marqo archived its
-            open-source engine mid-project; <code>open_clip</code> and Qdrant did not.</li>
+            open-source engine mid-project; open_clip and Qdrant did not.</li>
           <li><strong>The big data part is real:</strong> a Spark pipeline that manufactures
             structure from unstructured video into a Parquet lake, streaming for new files,
             5.4× on 16 cores, and exact kNN as MapReduce to check the approximate index.</li>
@@ -901,8 +981,8 @@ svg.diagram text { font-family: inherit; }
         <h3>What we would do next, in order</h3>
         <ul>
           <li>Audio: Whisper transcripts as a second index, fused at query time.</li>
-          <li>Millions of vectors with quantization (C4), and the same Spark job on a real
-            cluster instead of one machine.</li>
+          <li>The same Spark job on a real cluster instead of one machine, and ViT-L-14 on a
+            GPU server.</li>
           <li>A video-native encoder behind the same seam, for motion queries.</li>
           <li>Scene-based segmentation instead of fixed 5 s.</li>
         </ul>
@@ -911,7 +991,7 @@ svg.diagram text { font-family: inherit; }
   </div>
 </section>
 
-<!-- 19 ---------------------------------------------------------------- -->
+<!-- 21 ---------------------------------------------------------------- -->
 <section class="slide">
   <div class="inner">
     <h1>Thank you</h1>
@@ -923,7 +1003,6 @@ svg.diagram text { font-family: inherit; }
     class="wordmark__thin">VideoSearch</span></span>
   <span class="bar__spacer"></span>
   <span id="timer" hidden></span>
-  <span class="bar__keys">← → navigate · F fullscreen · T timer · P print to PDF</span>
   <span id="count"></span>
 </div>
 <div class="progress" id="progress"></div>
