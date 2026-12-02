@@ -18,10 +18,10 @@
 <text class="lbl" x="68" y="91.2" text-anchor="end">80</text>
 <line class="grid" x1="80" x2="740" y1="24.0" y2="24.0"/>
 <text class="lbl" x="68" y="28.0" text-anchor="end">100</text>
-<text class="lbl" x="101.3" y="362" text-anchor="middle">29тис.</text>
-<text class="lbl" x="165.2" y="362" text-anchor="middle">117тис.</text>
-<text class="lbl" x="292.9" y="362" text-anchor="middle">292тис.</text>
-<text class="lbl" x="740.0" y="362" text-anchor="middle">906тис.</text>
+<text class="lbl" x="101.3" y="362" text-anchor="middle">29 тис.</text>
+<text class="lbl" x="165.2" y="362" text-anchor="middle">117 тис.</text>
+<text class="lbl" x="292.9" y="362" text-anchor="middle">292 тис.</text>
+<text class="lbl" x="740.0" y="362" text-anchor="middle">906 тис.</text>
 <line class="ax" x1="80" x2="740" y1="340.0" y2="340.0"/>
 <text class="lbl" x="410.0" y="388" text-anchor="middle">векторів в індексі</text>
 <text class="lbl" x="80" y="16">мс на запит (p50, по одному запиту)</text>

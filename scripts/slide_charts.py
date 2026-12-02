@@ -21,12 +21,12 @@ OUT = Path(__file__).parents[1] / "docs" / "charts"
 
 TEXT = {
     "en": {
-        "cores": "cores (Spark local mode)",
-        "speedup": "× faster than realtime",
-        "ideal": "ideal (linear)",
-        "mnt_c": "videos on C: (WSL 9P disk)",
-        "linux_disk": "videos on the Linux disk",
-        "linux_1thread": "Linux disk, 1 decoder thread per task",
+        "cores": "CPU cores",
+        "speedup": "times faster than realtime",
+        "ideal": "ideal speedup",
+        "mnt_c": "Windows disk, via WSL",
+        "linux_disk": "Linux disk, FFmpeg threads on",
+        "linux_1thread": "Linux disk, 1 thread per task",
         "stages": "Full run: 10,000 videos, stage by stage",
         "s": "s",
         "vectors": "vectors in the index",
@@ -37,12 +37,12 @@ TEXT = {
         "recall": "recall",
     },
     "uk": {
-        "cores": "ядра (Spark, local mode)",
-        "speedup": "× швидше за реальний час",
-        "ideal": "ідеал (лінійне)",
-        "mnt_c": "відео на C: (диск WSL через 9P)",
-        "linux_disk": "відео на Linux-диску",
-        "linux_1thread": "Linux-диск, 1 потік декодера на задачу",
+        "cores": "ядра процесора",
+        "speedup": "у скільки разів швидше за реальний час",
+        "ideal": "ідеальне прискорення",
+        "mnt_c": "диск Windows, через WSL",
+        "linux_disk": "диск Linux, потоки FFmpeg",
+        "linux_1thread": "диск Linux, 1 потік на задачу",
         "stages": "Повний прогін: 10 000 відео по етапах",
         "s": "с",
         "vectors": "векторів в індексі",
@@ -193,7 +193,7 @@ def latency_svg(report: dict, lang: str, ef: int = 128) -> str:
             f'<text class="lbl" x="{left - 12}" y="{y(v) + 4:.1f}" text-anchor="end">{v}</text>'
         )
     for x, s in zip(xs, sizes, strict=True):
-        label = f"{s['vectors'] / 1000:.0f}{'тис.' if lang == 'uk' else 'k'}"
+        label = f"{s['vectors'] / 1000:.0f}{' тис.' if lang == 'uk' else 'k'}"
         out.append(
             f'<text class="lbl" x="{x:.1f}" y="{h - bottom + 22}" text-anchor="middle">{label}</text>'
         )
