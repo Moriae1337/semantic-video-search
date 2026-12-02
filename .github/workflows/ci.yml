@@ -37,7 +37,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - name: Install (no torch: fast tests use a fake embedder)
+      - name: "Install (no torch: fast tests use a fake embedder)"
         run: |
           uv venv -p ${{ matrix.python }}
           uv pip install -e ".[ingest,store,api,mcp,r2,spark,dev]"
